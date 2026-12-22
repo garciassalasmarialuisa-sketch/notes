@@ -1,0 +1,7 @@
+Componentes de terceros incluidos en esta aplicación
+- Voz (Supertonic 3): OpenRAIL-M, ver voz/habla/LICENCIA.txt
+- Separar el fondo (IS-Net): Apache 2.0, ver voz/fondo/LICENCIA.txt
+- Transcripción (Whisper, de OpenAI): MIT / Apache 2.0. Transformers.js (Hugging Face): Apache 2.0. ONNX Runtime (Microsoft): MIT
+- Seleccionar en fotos (MediaPipe Tasks Vision y Magic Touch, de Google): Apache 2.0
+- PDF.js (Mozilla): Apache 2.0. jsPDF: MIT
+- Fuentes de Google Fonts: SIL Open Font License 1.1 (Permanent Marker, Special Elite y Satisfy: Apache 2.0)

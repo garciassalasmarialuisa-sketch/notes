@@ -1,0 +1,1 @@
+{"partes": {"config.json": 1, "generation_config.json": 1, "preprocessor_config.json": 1, "tokenizer.json": 1, "tokenizer_config.json": 1, "onnx/encoder_model_quantized.onnx": 2, "onnx/decoder_model_merged_quantized.onnx": 3}, "total": 79664191}

@@ -1,0 +1,9 @@
+// Baja por partes los archivos grandes y los deja guardados en la tableta.
+const base=new Promise(r=>{try{const q=indexedDB.open('apuntes-voz',1);q.onupgradeneeded=()=>q.result.createObjectStore('w');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const kv=async(m,f)=>{const d=await base;if(!d)return null;return new Promise(r=>{try{const t=d.transaction('w',m),q=f(t.objectStore('w'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>r(null)}catch{r(null)}})};
+export async function baja(dir,pre,ver,avisa,solo){const L=await kv('readonly',s=>s.get(pre+'/lista'))||await(await fetch(dir+'lista.json')).json(),F=Object.keys(L.partes).filter(f=>!solo||solo.includes(f)),total=F.reduce((a,f)=>a+L.partes[f][1],0);let n=0;const suma=k=>{n+=k;avisa(Math.min(99,Math.floor(n/total*100)))},out={};
+ for(const f of F){const[c,t]=L.partes[f],b=new Uint8Array(t);let j=0;for(let i=0;i<c;i++){const k=`${pre}/${ver}/${f}${i}`,espera=Math.min(20971520,t-j);const g=await kv('readonly',s=>s.get(k));
+   if(g?.size===espera){b.set(new Uint8Array(await g.arrayBuffer()),j);suma(espera)}else{const j0=j;let mal;for(let v=0;v<3;v++){let q=j0;try{const r=await fetch(`${dir}${f}.${i}.bin`);if(!r.ok)throw new Error(f+' '+r.status);const e=r.body.getReader();for(;;){const{done,value}=await e.read();if(done)break;b.set(value,q);q+=value.length;suma(value.length)}if(q-j0!==espera)throw new Error('incompleto '+f);mal=null;break}catch(e){mal=e;suma(j0-q);await new Promise(r=>setTimeout(r,900*(v+1)))}}if(mal)throw Object.assign(mal,{baja:1});await kv('readwrite',s=>s.put(new Blob([b.subarray(j0,j0+espera)]),k))}j+=espera}out[f]=b}
+ if(!solo)await kv('readwrite',s=>s.put(L,pre+'/lista'));return out}
+// borra de la tableta los archivos de una voz anterior que ya no se usa
+export const olvida=pre=>kv('readwrite',s=>s.delete(IDBKeyRange.bound(pre,pre+'\uffff')));

@@ -1,0 +1,26 @@
+// Quitar el fondo solo: pide la silueta a voz/fondo.js y afina el borde con la foto grande.
+const Recorte=(()=>{
+ const lz=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};let w=null,n=0,aviso=null;const pid=new Map;
+ const llega=m=>{if(m.p!=null)return aviso?.(m.p);const q=pid.get(m.id);if(!q)return;pid.delete(m.id);m.error?q[1](Object.assign(new Error(m.error),{code:m.baja?'descarga':'modelo'})):q[0](m.m)};
+ async function obrero(){if(w)return w;const f=new URL('voz/fondo.js',document.baseURI).href;try{w=await new Promise((r,x)=>{const k=new Worker(f,{type:'module'}),t=setTimeout(()=>x(new Error('sin respuesta')),12000);k.onmessage=()=>{clearTimeout(t);k.onmessage=e=>llega(e.data);k.onerror=e=>{for(const q of pid.values())q[1](new Error(e.message||'se cerró'));pid.clear();w=null};r({manda:(d,t)=>k.postMessage(d,t)})};k.onerror=e=>{clearTimeout(t);k.terminate();x(new Error(e.message||'no abrió'))}})}catch(e){console.warn('fondo aparte',e.message);const m=await import(f);w={manda:d=>m.atiende(d,llega)}}return w}
+ async function silueta(src,b=[0,0,src.width,src.height]){const c=lz(640,640),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,640,640);g.imageSmoothingQuality='high';g.drawImage(src,...b,0,0,640,640);const px=g.getImageData(0,0,640,640).data,k=await obrero();return new Promise((r,x)=>{const id=++n;pid.set(id,[r,x]);k.manda({id,px},[px.buffer])})}
+ const suave=(v,a,b)=>{const t=v<=a?0:v>=b?1:(v-a)/(b-a);return t*t*(3-2*t)};
+ // promedio de los vecinos, por filas y columnas
+ function media(A,w,h,r){const B=new Float32Array(A.length),C=new Float32Array(A.length);for(let y=0;y<h;y++){let s=0,o=y*w;for(let x=0;x<Math.min(r,w);x++)s+=A[o+x];for(let x=0;x<w;x++){if(x+r<w)s+=A[o+x+r];if(x-r-1>=0)s-=A[o+x-r-1];B[o+x]=s/(Math.min(w-1,x+r)-Math.max(0,x-r)+1)}}
+  const s=new Float32Array(w);for(let y=0;y<Math.min(r,h);y++)for(let x=0;x<w;x++)s[x]+=B[y*w+x];for(let y=0;y<h;y++){const e=(y+r)*w,q=(y-r-1)*w,k=Math.min(h-1,y+r)-Math.max(0,y-r)+1,o=y*w;for(let x=0;x<w;x++){if(y+r<h)s[x]+=B[e+x];if(y-r-1>=0)s[x]-=B[q+x];C[o+x]=s[x]/k}}return C}
+ const canal=(I,n)=>{const G=new Float32Array(n);for(let i=0;i<n;i++)G[i]=(I[i*4]*.3+I[i*4+1]*.59+I[i*4+2]*.11)/255;return G};
+ // el borde sigue los bordes verdaderos de la foto (pelo, pétalos, hojas)
+ function afina(src,P,w,h){const n=w*h,g=src.getContext('2d',{willReadFrequently:true}),I=canal(g.getImageData(0,0,w,h).data,n),r=Math.max(3,Math.round(Math.max(w,h)/260)),mul=(a,b)=>{const c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=a[i]*b[i];return c},mI=media(I,w,h,r),mP=media(P,w,h,r),IP=media(mul(I,P),w,h,r),II=media(mul(I,I),w,h,r),A=new Float32Array(n),B=new Float32Array(n);for(let i=0;i<n;i++){const v=II[i]-mI[i]*mI[i];A[i]=(IP[i]-mI[i]*mP[i])/(v+.0006);B[i]=mP[i]-A[i]*mI[i]}const a=media(A,w,h,r),b=media(B,w,h,r),O=new Float32Array(n);
+  for(let i=0;i<n;i++){const m=mP[i],q=m>.03&&m<.97?Math.max(0,Math.min(1,a[i]*I[i]+b[i])):P[i];O[i]=suave(q*.65+P[i]*.35,.12,.8)}return O}
+ const lienzoDe=(M,w,h)=>{const c=lz(w,h),g=c.getContext('2d'),d=g.createImageData(w,h);for(let i=0;i<M.length;i++)d.data[i*4+3]=M[i]*255;g.putImageData(d,0,0);return c};
+ const lee=(c)=>{const D=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,o=new Float32Array(D.length/4);for(let i=0;i<o.length;i++)o[i]=D[i*4+3]/255;return o};
+ // Devuelve la máscara (lienzo) o null si no hay nada que se distinga del fondo
+ async function solo(src,dice){aviso=p=>dice(p<99?`Preparando el quitafondos: ${p} %. Solo es la primera vez.`:'Buscando lo principal…');const w=src.width,h=src.height;dice('Buscando lo principal…');let m=await silueta(src),x0=640,y0=640,x1=0,y1=0,s=0;for(let i=0;i<m.length;i++)if(m[i]>.5){const x=i%640,y=i/640|0;s++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(s<640*640*.002)return null;
+  const M=lz(w,h),g=M.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';const an=x1-x0,al=y1-y0;
+  // si lo principal es pequeño en la foto, lo mira otra vez de cerca
+  if(Math.max(an,al)<400){dice('Mirándolo de cerca…');const p=Math.max(an,al)*.22,a=Math.max(0,x0-p)*w/640,b=Math.max(0,y0-p)*h/640,c=Math.min(640,x1+p)*w/640-a,d=Math.min(640,y1+p)*h/640-b;m=await silueta(src,[a,b,c,d]);g.drawImage(lienzoDe(m,640,640),a,b,c,d)}else g.drawImage(lienzoDe(m,640,640),0,0,w,h);
+  dice('Afinando los bordes…');await new Promise(r=>setTimeout(r,30));return lienzoDe(afina(src,lee(M),w,h),w,h)}
+ // quita el color del fondo que queda pegado en los bordes transparentes
+ function sinHalo(c){const w=c.width,h=c.height,n=w*h,g=c.getContext('2d',{willReadFrequently:true}),D=g.getImageData(0,0,w,h),d=D.data,K=new Float32Array(n);let hay=0;for(let i=0;i<n;i++){const a=d[i*4+3];K[i]=a>=250?1:0;if(a>4&&a<250)hay++}if(!hay||hay>n*.45)return c;const r=Math.max(3,Math.round(Math.max(w,h)/240)),k=media(K,w,h,r);for(let ch=0;ch<3;ch++){const V=new Float32Array(n);for(let i=0;i<n;i++)V[i]=K[i]*d[i*4+ch];const m=media(V,w,h,r);for(let i=0;i<n;i++){const a=d[i*4+3];if(a>4&&a<250&&k[i]>.01){const f=(1-a/255)*Math.min(1,k[i]*8);d[i*4+ch]=d[i*4+ch]*(1-f)+m[i]/k[i]*f}}}g.putImageData(D,0,0);return c}
+ return{solo,afina,sinHalo,lee,lienzoDe}
+})();

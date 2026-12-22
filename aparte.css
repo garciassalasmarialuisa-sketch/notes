@@ -1,0 +1,3 @@
+.aparte #atexto,.aparte #ort,.aparte #tra,.aparte #docrow [data-z=ort],.aparte #docrow [data-z=tra],.aparte #bmenu :is([data-m=voz],[data-m=escribe],[data-m=resalta],[data-m=traduce]),.aparte #chat footer,.aparte #habla,.aparte label:has(#corrige){display:none!important}
+#acop{display:grid;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line)}#acop p{margin:0;font-weight:700;font-size:16px}#acop input{font:600 16px Nunito,system-ui,sans-serif;min-height:44px;border:0;border-radius:10px;padding:0 12px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);width:100%;box-sizing:border-box}
+@media(max-width:860px){.lado:has(#acop){max-height:none}#acop{grid-column:1/-1}}
