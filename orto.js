@@ -10,7 +10,7 @@ const Orto=(()=>{
  function toca1(){if(on){apaga();App.say('Ortografía apagada');return}on=true;pinta1();App.say('Revisando la ortografía…',15000);prog(50)}
  const prog=(ms=1500)=>{if(!on)return;clearTimeout(nT);if(Dicc.lista)nT=setTimeout(local,250);clearTimeout(t);t=setTimeout(revisa,ms)};
  // palabras de un texto puesto en la hoja, con su lugar
- function cajas(o,a,b){const out=[];let p=0;renglones(o).forEach((r,i)=>{const j=o.t.indexOf(r,p);p=j+r.length;const x=Math.max(a,j),y=Math.min(b,j+r.length);if(x>=y)return;medir.font=fuente(o);const X=o.x+medir.measureText(o.t.slice(j,x)).width;out.push([X,o.y+(i+.5)*o.s*1.3,medir.measureText(o.t.slice(x,y)).width,o.s*1.15])});return out}
+ function cajas(o,a,b){const out=[];let p=0;renglones(o).forEach((r,i)=>{const j=o.t.indexOf(r,p);p=j+r.length;const x=Math.max(a,j),y=Math.min(b,j+r.length);if(x>=y)return;medir.font=fuente(o);const X=o.x+medir.measureText(o.t.slice(j,x)).width;out.push([X,o.y+(i+.5)*altoR(o),medir.measureText(o.t.slice(x,y)).width,o.s*1.15])});return out}
  function* busca(texto,w){for(const m of texto.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${esc(w)}(?![\\p{L}\\p{N}])`,'gu')))yield[m.index,m.index+w.length]}
  // lo que está puesto con teclado se revisa aquí mismo; la inteligencia mira la letra a mano y cómo suenan las frases
  const vistos=new Map,cor=x=>typeof x==='string'?x.slice(0,600).trim():'',plano=x=>x.normalize('NFC').toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'');

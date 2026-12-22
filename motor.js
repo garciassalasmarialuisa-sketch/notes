@@ -94,16 +94,34 @@ class Builder{
 }
 
 // ---------- objetos de la hoja ----------
-const FONTS={Nunito:'Redonda',Quicksand:'Suave',Comfortaa:'Burbuja',Poppins:'Moderna',Lora:'De libro','Playfair Display':'Elegante','Patrick Hand':'Manuscrita',Caveat:'Cursiva rápida','Dancing Script':'Cursiva linda',Pacifico:'Pincel','Indie Flower':'Cuaderno',Gaegu:'Coreana tierna','Shadows Into Light':'Diario','Amatic SC':'Delgada alta',Fredoka:'Gordita','Baloo 2':'Globo','Architects Daughter':'Arquitecto','Permanent Marker':'Marcador','Special Elite':'Máquina de escribir',Satisfy:'Firma',Sacramento:'Firma fina','Great Vibes':'Invitación'};
+const FONTS={Nunito:'Redonda',Quicksand:'Suave',Comfortaa:'Burbuja',Poppins:'Moderna',Lora:'De libro','Playfair Display':'Elegante','Patrick Hand':'Manuscrita',Caveat:'Cursiva rápida','Dancing Script':'Cursiva linda',Pacifico:'Pincel','Indie Flower':'Cuaderno',Gaegu:'Coreana tierna','Shadows Into Light':'Diario','Amatic SC':'Delgada alta',Fredoka:'Gordita','Baloo 2':'Globo','Architects Daughter':'Arquitecto','Permanent Marker':'Marcador','Special Elite':'Máquina de escribir',Satisfy:'Firma',Schoolbell:'De colegio','Gochi Hand':'Traviesa',Kalam:'Letra suelta',Handlee:'Letra clara','Coming Soon':'Infantil',Delius:'Historieta',Itim:'Dulce',Mali:'Tierna',Sniglet:'Bombón',Cookie:'Repostera',Sacramento:'Firma fina','Great Vibes':'Invitación'};
 const IMGS=new Map;
 const medir=document.createElement('canvas').getContext('2d');
 const fuente=o=>`${o.f==='Nunito'?600:400} ${o.s}px "${o.f}",system-ui,sans-serif`;
 function renglones(o){medir.font=fuente(o);const out=[];for(const par of o.t.split('\n')){let l='';for(const w of par.split(' ')){const n=l?l+' '+w:w;if(l&&medir.measureText(n).width>o.w){out.push(l);l=w}else l=n}out.push(l)}return out}
+// alto del renglón: el normal, o el de la plantilla cuando el texto se acomodó a ella (o.lh)
+const altoR=o=>o.lh||o.s*1.3;
+// tramos de otro color o grosor dentro de un texto: o.tn=[[desde,hasta,color,grosor],...]; o.gr = grosor de todo
+function renglonesP(o){const L=renglones(o),out=[];let i=0,k=0;for(const par of o.t.split('\n')){let fin=i+par.length;do{const l=L[k++]??'';out.push({l,i});i+=l.length+1}while(i<=fin&&k<L.length&&par.length);i=fin+1}return out}
+function tramos(o,l,i){const f=i+l.length,out=[];let p=i;for(const[a,b,c,z]of o.tn||[]){const x=Math.max(a,p),y=Math.min(b,f);if(x>=y)continue;if(x>p)out.push([p,x,o.c,o.gr]);out.push([x,y,c||o.c,z??o.gr]);p=y}if(p<f)out.push([p,f,o.c,o.gr]);return out.map(([a,b,c,z])=>[a-i,b-i,c,z])}
+function ponTramo(o,a,b,c,z){const T=[],vie=(o.tn||[]).filter(t=>t[1]>t[0]);let p=a;const mete=(x,y,k,q)=>{if(x>=y)return;const u=T.at(-1);u&&u[1]===x&&u[2]===k&&u[3]===q?u[1]=y:T.push([x,y,k,q])};for(const t of vie)if(t[0]<a)mete(t[0],Math.min(t[1],a),t[2],t[3]);
+ for(const t of vie){const x=Math.max(t[0],a),y=Math.min(t[1],b);if(x>=y)continue;mete(p,x,c??null,z??null);mete(x,y,c??t[2],z??t[3]);p=y}mete(p,b,c??null,z??null);for(const t of vie)if(t[1]>b)mete(Math.max(t[0],b),t[1],t[2],t[3]);
+ const{B,box,tn,...n}=o,u=T.length===1&&T[0];if(u&&!o.t.slice(0,u[0]).trim()&&!o.t.slice(u[1]).trim()){if(u[2])n.c=u[2];if(u[3]!=null)n.gr=u[3]}else n.tn=T;return mk(n)}
+// al corregir el texto, cada tramo se queda con sus palabras
+function muda(tn,a,b){if(!tn)return;let p=0,q=0;const m=Math.min(a.length,b.length);while(p<m&&a[p]===b[p])p++;while(q<m-p&&a[a.length-1-q]===b[b.length-1-q])q++;const d=b.length-a.length,f=x=>x<=p?x:x>=a.length-q?x+d:p,ini=x=>x>=a.length-q&&x>=p?x+d:f(x),r=tn.map(t=>[ini(t[0]),f(t[1]),t[2],t[3]]).filter(t=>t[1]>t[0]);return r.length?r:undefined}
+function pintaTexto(g,o){g.font=fuente(o);g.textBaseline='middle';g.lineJoin='round';const h=altoR(o),pon=(t,x,y,c,z)=>{g.fillStyle=c;g.fillText(t,x,y);if(z>0){g.strokeStyle=c;g.lineWidth=o.s*z*.012;g.strokeText(t,x,y)}};
+ if(!o.tn)renglones(o).forEach((l,i)=>pon(l,o.x,o.y+(i+.5)*h,o.c,o.gr));else renglonesP(o).forEach(({l,i},j)=>{for(const[a,b,c,z]of tramos(o,l,i))pon(l.slice(a,b),o.x+g.measureText(l.slice(0,a)).width,o.y+(j+.5)*h,c,z)});g.textBaseline='alphabetic'}
+// medidas de una letra: alto de la l, de la Á, de la g, y lo que baja la línea base desde el centro
+const letraM=f=>{medir.font=fuente({f,s:100});const d=t=>medir.measureText(t),m=medir.textBaseline;const l=d('l').actualBoundingBoxAscent,A=d('Áb').actualBoundingBoxAscent,g=d('gpq').actualBoundingBoxDescent;medir.textBaseline='middle';const b=d('H').actualBoundingBoxDescent;medir.textBaseline=m;return{l:l/100||.7,A:A/100||.8,g:g/100||.2,b:b/100}};
+// acomoda un texto a los renglones o cuadros: Y1 = donde apoya el primer renglón, hl = alto de la letra, sep = distancia entre renglones
+const RENG={rayas:[114,38],cornell:[152,38],cuadros:[24,24],puntos:[24,24],caligrafia:[140,64,40],tareas:[166,52,40]};
+function alRenglon(o,tpl,Y1,hl,sep){const R=RENG[tpl];if(!R)return null;const[y0,p,al=p]=R,k=clamp2(1,4,Math.floor(hl/al+.35)),n=Math.max(k,sep?Math.round(sep/p):k),M=letraM(o.f),z=al+(k-1)*p,s=Math.min(.74*z/M.l,1.1*z/(M.A+M.g)),lh=n*p,base=y0+Math.max(0,Math.round((Y1-y0)/p))*p-Math.max(1.5,z*.06);return{s,lh,y:base-M.b*s-lh/2}}
+const clamp2=(a,b,x)=>Math.max(a,Math.min(b,x));
 function caja(o){
  if(o.k==='img'||o.k==='med'||o.k==='graf')return o.box=[o.x,o.y,o.x+o.w,o.y+o.h];
  if(o.k==='stk'){const c=Math.abs(Math.cos(o.a||0)),s=Math.abs(Math.sin(o.a||0)),w=(o.w*c+o.h*s)/2,h=(o.w*s+o.h*c)/2,x=o.x+o.w/2,y=o.y+o.h/2;return o.box=[x-w,y-h,x+w,y+h]}
  if(o.k==='vin')return o.box=[o.x,o.y,o.x+o.w,o.y+o.w];if(o.k==='tabla')return Tabla.caja(o);
- if(o.k==='texto'){const r=renglones(o);return o.box=[o.x,o.y,o.x+Math.max(20,...r.map(l=>medir.measureText(l).width)),o.y+r.length*o.s*1.3]}
+ if(o.k==='texto'){const r=renglones(o);return o.box=[o.x,o.y,o.x+Math.max(20,...r.map(l=>medir.measureText(l).width)),o.y+r.length*altoR(o)]}
  let a=1e9,b=1e9,d=-1e9,e=-1e9;for(const p of o.pts){a=Math.min(a,p[0]);b=Math.min(b,p[1]);d=Math.max(d,p[0]);e=Math.max(e,p[1])}return o.box=[a,b,d,e]}
 const mk=o=>{caja(o);return o};
 // x: g = es una figura, fi/fa = relleno y su opacidad, z = capa escogida con Posición
@@ -115,7 +133,7 @@ const built=o=>{if(!o.B){const b=new Builder(o.k,o.s,o.c,o.o,1+Math.abs(Math.rou
 function dibuja(g,o){
  if(o.k==='med')return tarjeta(g,o);if(o.k==='stk')return Stk.pinta(g,o);if(o.k==='vin')return Vin.pinta(g,o);if(o.k==='tabla')return Tabla.pinta(g,o);if(o.k==='graf')return Graf.pinta(g,o);
  if(o.k==='img'){const i=IMGS.get(o.id);if(i)g.drawImage(i,o.x,o.y,o.w,o.h);else{g.fillStyle='#fdebf1';g.fillRect(o.x,o.y,o.w,o.h);g.strokeStyle='#f2b5c8';g.strokeRect(o.x,o.y,o.w,o.h)}return}
- if(o.k==='texto'){g.font=fuente(o);g.fillStyle=o.c;g.textBaseline='middle';renglones(o).forEach((l,i)=>g.fillText(l,o.x,o.y+(i+.5)*o.s*1.3));g.textBaseline='alphabetic';return}
+ if(o.k==='texto')return pintaTexto(g,o);
  if(o.k==='cinta')return cinta(g,o);
  if(o.fi){g.save();g.globalAlpha=o.fa??1;g.fillStyle=o.fi;g.beginPath();for(const p of o.pts)g.lineTo(p[0],p[1]);g.closePath();g.fill();g.restore()}
  g.globalCompositeOperation=TOOLS[o.k].mul?'multiply':'source-over';built(o).paint(g,'full');g.globalCompositeOperation='source-over'}
@@ -128,17 +146,25 @@ function tarjeta(g,o){const{x,y,w,h}=o,i=o.p&&IMGS.get(o.p),z=o.t==='audio'?h/84
  else{const r=Math.min(28*z,h*.36);icono(x+14*z+r,y+h/2,r);g.fillStyle='#6b2340';F(700,19);g.fillText(corta(o.n,w-r*2-42*z),x+r*2+28*z,y+h/2-13*z);g.fillStyle='#97506b';F(600,16);g.fillText([{audio:'Audio',video:'Video',pdf:'PDF'}[o.t],o.d].filter(Boolean).join(', '),x+r*2+28*z,y+h/2+14*z)}
  g.beginPath();g.roundRect(x,y,w,h,14*z);g.strokeStyle='#f2a5bf';g.lineWidth=2*z;g.stroke();g.restore()}
 // cinta para tapar: o.p diseño, o.fo borde, o.a opacidad, o.off destapada
-const CPAT={liso:'Lisa',rayas:'Rayas',puntos:'Puntos',cuadros:'Cuadros',corazones:'Corazones',flores:'Flores',estrellas:'Estrellas',ondas:'Olas',moños:'Moñitos'},CFORMA={zig:'Dentada',recta:'Recta',redonda:'Redonda',onda:'Nube',rasgada:'Rasgada'};
+const CPAT={liso:'Lisa',rayas:'Rayas',puntos:'Puntos',cuadros:'Cuadros',corazones:'Corazones',flores:'Flores',estrellas:'Estrellas',ondas:'Olas',moños:'Moñitos'},CFORMA={zig:'Dentada',recta:'Recta',redonda:'Redonda',onda:'Nube',rasgada:'Rasgada',lados:'Recta, lados rasgados',bande:'Banderín'},CMEZ={mitad:'Una arriba y otra abajo',lados:'Mitad y mitad',franja:'Franja en el centro',bloques:'Por cuadros',diag:'En diagonal',degra:'Se van mezclando'};
 const claro=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.3+g*.59+b*.11>226};
 function bordeCinta(g,o,L,h){const s=o.s,f=o.fo||'zig';g.beginPath();
  if(f==='recta')return g.rect(0,-h,L,s);if(f==='redonda')return g.roundRect(-h*.35,-h,L+h*.7,s,Math.min(h,26));
  if(f==='onda'){const n=Math.max(1,Math.round(L/Math.max(16,Math.min(34,s*.7)))),z=L/n,m=Math.max(1,Math.round(s/z)),w=s/m;g.moveTo(0,-h);for(let i=0;i<n;i++)g.quadraticCurveTo((i+.5)*z,-h-z*.45,(i+1)*z,-h);for(let i=0;i<m;i++)g.quadraticCurveTo(L+w*.45,-h+(i+.5)*w,L,-h+(i+1)*w);for(let i=n;i>0;i--)g.quadraticCurveTo((i-.5)*z,h+z*.45,(i-1)*z,h);for(let i=m;i>0;i--)g.quadraticCurveTo(-w*.45,-h+(i-.5)*w,0,-h+(i-1)*w);return g.closePath()}
+ if(f==='bande'){const q=Math.min(h*.75,L*.2);g.moveTo(0,-h);g.lineTo(L,-h);g.lineTo(L-q,0);g.lineTo(L,h);g.lineTo(0,h);g.lineTo(q,0);return g.closePath()}
+ if(f==='lados'){let q=1+Math.round(Math.abs(L*7+s));const r=()=>(q=q*48271%2147483647)/2147483647-.5,n=Math.max(5,Math.round(s/6));g.moveTo(0,-h);g.lineTo(L,-h);for(let i=1;i<n;i++)g.lineTo(L-3+r()*9,-h+i/n*s);g.lineTo(L,h);g.lineTo(0,h);for(let i=n-1;i>0;i--)g.lineTo(3+r()*9,-h+i/n*s);return g.closePath()}
  if(f==='rasgada'){let q=1+Math.round(Math.abs(L*7+s));const r=()=>(q=q*48271%2147483647)/2147483647-.5,n=Math.max(2,Math.round(L/9));g.moveTo(0,-h);for(let i=1;i<=n;i++)g.lineTo(i/n*L,-h+r()*5);for(let i=1;i<6;i++)g.lineTo(L+r()*10,-h+i/6*s);for(let i=n;i>=0;i--)g.lineTo(i/n*L,h+r()*5);for(let i=5;i>0;i--)g.lineTo(r()*10,-h+i/6*s);return g.closePath()}
  const n=Math.max(3,Math.round(s/6)),z=s/n;g.moveTo(0,-h);g.lineTo(L,-h);for(let i=0;i<n;i++){g.lineTo(L-3,-h+(i+.5)*z);g.lineTo(L,-h+(i+1)*z)}g.lineTo(0,h);for(let i=n;i>0;i--){g.lineTo(3,-h+(i-.5)*z);g.lineTo(0,-h+(i-1)*z)}g.closePath()}
+// segundo color de la cinta: o.c2, y o.m dice cómo se reparten
+function otroTono(g,o,L,h){const s=o.s,m=CMEZ[o.m]?o.m:'mitad',X=-s,A=L+2*s,Y=-h-s*.5,B=s*2;g.save();g.fillStyle=o.c2;
+ if(m==='mitad')g.fillRect(X,0,A,B);else if(m==='lados')g.fillRect(L/2,Y,A,B);else if(m==='franja')g.fillRect(X,-s*.17,A,s*.34);
+ else if(m==='bloques'){const n=Math.max(2,Math.round(L/s/2)*2),z=L/n;for(let i=1;i<n;i+=2)g.fillRect(i*z,Y,i===n-1?A:z,B)}
+ else if(m==='diag'){const z=s*.7;g.beginPath();for(let x=-s*2;x<L+s*2;x+=z*2){g.moveTo(x,h+2);g.lineTo(x+z,h+2);g.lineTo(x+z+s,-h-2);g.lineTo(x+s,-h-2);g.closePath()}g.fill()}
+ else{const d=g.createLinearGradient(L*.1,0,L*.9,0);d.addColorStop(0,o.c2+'00');d.addColorStop(1,o.c2);g.fillStyle=d;g.fillRect(X,Y,A,B)}g.restore()}
 function cinta(g,o){
  const[a,b]=o.pts,L=Math.max(4,Math.hypot(b[0]-a[0],b[1]-a[1])),h=o.s/2;g.save();g.translate(a[0],a[1]);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));bordeCinta(g,o,L,h);
  if(o.off){g.globalAlpha=.16;g.fillStyle=o.c;g.fill();g.globalAlpha=.8;g.setLineDash([7,5]);g.lineWidth=1.5;g.strokeStyle=claro(o.c)?'#b9aab0':o.c;g.stroke()}
- else{g.globalAlpha=o.a??1;g.fillStyle=o.c;g.fill();const cl=claro(o.c);if(cl){g.strokeStyle='#00000026';g.lineWidth=1.2;g.stroke()}g.clip();g.fillStyle=g.strokeStyle=cl?'#d58aa455':'#ffffff90';
+ else{g.globalAlpha=o.a??1;g.fillStyle=o.c;g.fill();const cl=claro(o.c);if(cl){g.strokeStyle='#00000026';g.lineWidth=1.2;g.stroke()}g.clip();if(o.c2)otroTono(g,o,L,h);g.fillStyle=g.strokeStyle=cl?'#d58aa455':'#ffffff90';
   if(o.p==='rayas'){g.lineWidth=6;g.beginPath();for(let x=-o.s-20;x<L+o.s;x+=18){g.moveTo(x,h);g.lineTo(x+o.s,-h)}g.stroke()}
   else if(o.p==='cuadros'){for(let x=-16;x<L+16;x+=16)g.fillRect(x,-h-9,8,o.s+18);for(let y=-h-8;y<h+9;y+=16)g.fillRect(-16,y,L+32,8)}
   else if(o.p==='ondas'){g.lineWidth=3;g.beginPath();for(let y=-h+4;y<h+8;y+=12){g.moveTo(-20,y);for(let x=-20;x<L+20;x+=20){g.quadraticCurveTo(x+5,y-7,x+10,y);g.quadraticCurveTo(x+15,y+7,x+20,y)}}g.stroke()}
@@ -153,14 +179,14 @@ function cinta(g,o){
 const LIGERO={rapido:window.APARTE?{rapido:true}:{effort:'low'},medio:window.APARTE?{limite:10000}:{},lee:window.APARTE?{limite:12000,nitida:true}:{}};
 function pedazos(l,pal){const out=[],H1=[];for(const o of l){
   if(o.k==='tabla'){o.t.forEach((f,r)=>f.forEach((t,c)=>{const[x,y]=Tabla.zona(o,r,c);Tabla.lin(o,r,c).forEach((q,i)=>{medir.font=fuente(o);const mete=(t,X)=>{if(t.trim())out.push(Object.assign([X,y+5+(i+.5)*o.s*1.3,medir.measureText(t.trimEnd()).width,o.s*1.15],{os:[o]}))};if(!pal)mete(q,x+8);else for(const m of q.matchAll(/\S+/g))mete(m[0],x+8+medir.measureText(q.slice(0,m.index)).width)})}));continue}
-  if(o.k==='texto')renglones(o).forEach((r,i)=>{const y=o.y+(i+.5)*o.s*1.3;medir.font=fuente(o);const mete=(t,x)=>{if(t.trim())out.push(Object.assign([x,y,medir.measureText(t.trimEnd()).width,o.s*1.22],{os:[o]}))};if(!pal)mete(r,o.x);else for(const m of r.matchAll(/\S+/g))mete(m[0],o.x+medir.measureText(r.slice(0,m.index)).width)});
+  if(o.k==='texto')renglones(o).forEach((r,i)=>{const y=o.y+(i+.5)*altoR(o);medir.font=fuente(o);const mete=(t,x)=>{if(t.trim())out.push(Object.assign([x,y,medir.measureText(t.trimEnd()).width,o.s*1.22],{os:[o]}))};if(!pal)mete(r,o.x);else for(const m of r.matchAll(/\S+/g))mete(m[0],o.x+medir.measureText(r.slice(0,m.index)).width)});
   else if(TOOLS[o.k]&&!TOOLS[o.k].mul&&!o.fi&&!o.g&&o.box[3]-o.box[1]<170&&!(o.box[2]-o.box[0]>420&&o.box[3]-o.box[1]<14))H1.push(Object.assign([...o.box],{os:[o]}))}
  if(H1.length){const al=H1.map(b=>b[3]-b[1]).filter(x=>x>7).sort((a,b)=>a-b),hm=Math.max(16,Math.min(90,al[al.length>>1]||20)),R=[];
   for(const b of[...H1].sort((a,b)=>(b[3]-b[1])-(a[3]-a[1]))){const cy=(b[1]+b[3])/2,r=R.filter(r=>Math.abs(r.cy-cy)<Math.max(hm*.85,16)).sort((p,q)=>Math.abs(p.cy-cy)-Math.abs(q.cy-cy))[0];if(r){r.l.push(b);if(b[3]-b[1]>hm*.5){r.cy=(r.cy*r.n+cy)/(r.n+1);r.n++}}else R.push({cy,n:1,l:[b]})}
   for(const r of R){let g=null;const fin=()=>g&&out.push(Object.assign([g[0]-3,(g[1]+g[3])/2,g[2]-g[0]+6,Math.max(18,g[3]-g[1]+10)],{os:g.os}));for(const b of r.l.sort((a,b)=>a[0]-b[0])){if(g&&b[0]-g[2]<(pal?hm*.55:hm*4))g=Object.assign([g[0],Math.min(g[1],b[1]),Math.max(g[2],b[2]),Math.max(g[3],b[3])],{os:[...g.os,...b.os]});else{fin();g=Object.assign([...b],{os:b.os})}}fin()}}
  return out}
 const mover=(o,dx,dy,z=1,cx=0,cy=0)=>{const X=x=>cx+(x-cx)*z+dx,Y=y=>cy+(y-cy)*z+dy,{B,box,...n}=o;
- if(o.k==='img'||o.k==='med'||o.k==='stk'||o.k==='graf')Object.assign(n,{x:X(o.x),y:Y(o.y),w:o.w*z,h:o.h*z});else if(o.k==='vin')Object.assign(n,{x:X(o.x),y:Y(o.y),w:o.w*z});else if(o.k==='tabla')Object.assign(n,{x:X(o.x),y:Y(o.y),s:o.s*z,cs:o.cs.map(a=>a*z),rs:o.rs.map(a=>a*z)});else if(o.k==='texto')Object.assign(n,{x:X(o.x),y:Y(o.y),w:o.w*z,s:o.s*z});else{n.pts=o.pts.map(p=>[X(p[0]),Y(p[1]),p[2],p[3]]);n.s=o.s*z}return mk(n)};
+ if(o.k==='img'||o.k==='med'||o.k==='stk'||o.k==='graf')Object.assign(n,{x:X(o.x),y:Y(o.y),w:o.w*z,h:o.h*z});else if(o.k==='vin')Object.assign(n,{x:X(o.x),y:Y(o.y),w:o.w*z});else if(o.k==='tabla')Object.assign(n,{x:X(o.x),y:Y(o.y),s:o.s*z,cs:o.cs.map(a=>a*z),rs:o.rs.map(a=>a*z)});else if(o.k==='texto')Object.assign(n,{x:X(o.x),y:Y(o.y),w:o.w*z,s:o.s*z,...(o.lh?{lh:o.lh*z}:{})});else{n.pts=o.pts.map(p=>[X(p[0]),Y(p[1]),p[2],p[3]]);n.s=o.s*z}return mk(n)};
 const compacta=l=>l.map(o=>!TOOLS[o.k]?(({B,box,...n})=>n)(o):[o.k,o.c,o.s,o.o??1,o.pts.flatMap(p=>[+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(2),+p[3].toFixed(2)]),...(Object.keys(extraDe(o)).length?[o.e||'',extraDe(o)]:o.e?[o.e]:[])]);
 const expande=l=>(Array.isArray(l)?l:[]).flatMap(a=>{try{if(!Array.isArray(a))return[mk({...a})];if(!TOOLS[a[0]])return[];const p=[];for(let i=0;i+3<a[4].length;i+=4)p.push(a[4].slice(i,i+4));return p.length?[trazo(a[0],a[1],a[2],a[3],p,a[5],a[6])]:[]}catch{return[]}});
 

@@ -17,17 +17,18 @@ const Vin=(()=>{
   return Array.from({length:n},(_,i)=>mk({k:'vin',f:st.vin,c:st.cols.vin,x:x-w/2,y:y0+i*p-w/2,w,...(st.vin==='num'?{n:k+i+1}:{})})).filter(o=>o.y+w<H)}
  const bajo=(q,m=8)=>App.strokes.findLast(o=>o.k==='vin'&&q[0]>o.box[0]-m&&q[0]<o.box[2]+m&&q[1]>o.box[1]-m&&q[1]<o.box[3]+m);
  const marca=o=>App.cambia(App.strokes.map(x=>x===o?{...o,ok:o.ok?0:1}:x));
- function pon(a,b){const o=Math.hypot(b[0]-a[0],b[1]-a[1])<14&&bajo(a);if(o){if(o.f==='casilla'&&App.st.vin==='casilla')return marca(o);return App.cambia(o.f===App.st.vin&&o.c===App.st.cols.vin?App.strokes.filter(x=>x!==o):App.strokes.map(x=>x===o?{...o,f:App.st.vin,c:App.st.cols.vin}:x))}App.cambia([...App.strokes,...fila(a,b)])}
+ let recien=null;
+ function pon(a,b){if(recien&&performance.now()-recien.t<700&&Math.hypot(a[0]-recien.q[0],a[1]-recien.q[1])<34)return;const o=Math.hypot(b[0]-a[0],b[1]-a[1])<14&&bajo(a);if(o){if(o.f==='casilla'&&App.st.vin==='casilla')return marca(o);return App.cambia(o.f===App.st.vin&&o.c===App.st.cols.vin?App.strokes.filter(x=>x!==o):App.strokes.map(x=>x===o?{...o,f:App.st.vin,c:App.st.cols.vin}:x))}App.cambia([...App.strokes,...fila(a,b)])}
 // el atajo de los cuatro toques
  const pre=()=>{const v=App.st.vpre;return{f:F[v?.f]?v.f:'punto',c:/^#[0-9a-f]{6}$/i.test(v?.c)?v.c:'#d9487a'}};
- function atajo(q){const v=pre(),o=bajo(q);if(o)return App.cambia(App.strokes.map(x=>x===o?{...o,...v}:x));App.cambia([...App.strokes,...fila(q,q,v)])}
+ function atajo(q){recien={q,t:performance.now()};const v=pre(),o=bajo(q);if(o)return App.cambia(App.strokes.map(x=>x===o?{...o,...v}:x));App.cambia([...App.strokes,...fila(q,q,v)])}
  function ver(){const st=App.st,doc=App.note?.tipo==='doc';{const v=pre(),g=$('vpc').getContext('2d'),es=v.f===st.vin&&v.c===st.cols.vin;$('vpref').hidden=doc;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,40,40);pinta(g,{...v,x:7,y:7,w:26,ok:0,n:1});$('vpt').textContent='Predeterminada: '+F[v.f];$('vpb').textContent=es?'✓ Esta ya es la predeterminada':`Usar ${F[st.vin]||F.punto} como predeterminada`;$('vpb').disabled=es}$('vtx').textContent=doc?'Escoge una y sale en el renglón donde estás escribiendo. Con Enter sigue la lista.':'Escoge una y toca la hoja. Arrastra hacia abajo para poner varias, una por renglón. Si tocas una viñeta que ya está, cambia a la escogida.';$('vquita').hidden=!doc;$('vtamf').hidden=doc;
   // los botones no se rehacen al tocarlos: solo cambia cuál queda marcado
   if(!$('vfor').children.length)$('vfor').append(...Object.entries(F).map(([f,n])=>{const b=document.createElement('button'),q=document.createElement('canvas');q.width=q.height=80;q.style.width='40px';b.dataset.v=f;b.append(q,n);b.onclick=()=>{st.vin=f;App.ajustes();ver();App.say('Viñeta escogida: '+n);if(App.note?.tipo==='doc')Doc.vineta(f,st.cols.vin)};return b}));
   for(const b of $('vfor').children){const f=b.dataset.v,g=b.firstChild.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,40,40);pinta(g,{f,c:st.cols.vin,x:7,y:7,w:26,ok:0,n:1});b.setAttribute('aria-pressed',f===st.vin)}$('vsi').textContent='Escogida: '+(F[st.vin]||F.punto);
   $('vcol').innerHTML=App.paleta();for(const b of $('vcol').children)b.setAttribute('aria-pressed',b.dataset.c===st.cols.vin);$('votro').value=st.cols.vin;$('vtam').value=st.sizes.vin}
  function arma(){const st=App.st,col=c=>{st.cols.vin=c;App.ajustes();App.ui();ver();if(App.note?.tipo==='doc')Doc.vineta(st.vin,c)};$('vcol').onclick=e=>{const b=e.target.closest('[data-c]');if(b)col(b.dataset.c)};$('votro').onchange=e=>col(e.target.value);$('vtam').oninput=e=>{st.sizes.vin=+e.target.value;App.ajustes()};$('vquita').onclick=()=>Doc.vineta('');$('vpb').onclick=()=>{st.vpre={f:st.vin,c:st.cols.vin};App.ajustes();ver();App.say(`Cuatro toques seguidos ponen: ${F[st.vin]}${st.cuatro?'':'. Prende el atajo en Ajustes.'}`,3500)}}
- return{F,pinta,url,fila,atajo,bajo,marca,pon,ver,arma}
+ return{F,pinta,url,fila,pre,atajo,bajo,marca,pon,ver,arma}
 })();
 
 const Tabla=(()=>{
