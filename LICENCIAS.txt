@@ -5,3 +5,5 @@ Componentes de terceros incluidos en esta aplicación
 - Seleccionar en fotos (MediaPipe Tasks Vision y Magic Touch, de Google): Apache 2.0
 - PDF.js (Mozilla): Apache 2.0. jsPDF: MIT
 - Fuentes de Google Fonts: SIL Open Font License 1.1 (Permanent Marker, Special Elite y Satisfy: Apache 2.0)
+
+Diccionario de español (es_CO), de LibreOffice/Apache OpenOffice, por Santiago Bosio y colaboradores. Licencia MPL 1.1 / GPL 3 / LGPL 3 (dic/LICENCIA.txt). Se convirtió a un formato compacto; el original está en https://registry.npmjs.org/dictionary-es-co.

@@ -1,29 +1,38 @@
 // Lo que cambia cuando la aplicación vive por su cuenta: va antes que los demás archivos.
 window.APARTE=true;document.documentElement.classList.add('aparte');
 // ---- la inteligencia de Baozi: la presta Google (Gemini) con la clave gratuita de cada persona. La clave vive solo en esta tableta. ----
-const Gem=(()=>{const LL='apuntes-llave',API='https://generativelanguage.googleapis.com/v1beta/';let mod=null,avT=0;const llave=()=>{try{return localStorage.getItem(LL)||''}catch{return''}};
+const Gem=(()=>{const LL='apuntes-llave',LM='apuntes-modelos',API='https://generativelanguage.googleapis.com/v1beta/';let mod=null,avT=0;const llave=()=>{try{return localStorage.getItem(LL)||''}catch{return''}};
  const T={llave:'Para eso conéctame: Ajustes, Conectar a Baozi. Es gratis.',llave_mala:'Google no aceptó tu clave. Revísala en Ajustes, en Conectar a Baozi.',lugar:'Google no ofrece este servicio donde estás.',ocupado:'Google está muy ocupado. Intenta en un ratico.'};
  // estos avisos van después del mensaje general de cada función
  const falla=(code,x={})=>{if(T[code]&&Date.now()-avT>4000){avT=Date.now();setTimeout(()=>window.App?.say(T[code],6000),60)}return Object.assign(new Error(code),{code},x)};
  const clase=async r=>{let e={};try{e=(await r.json()).error||{}}catch{}const m=`${e.status} ${e.message} ${JSON.stringify(e.details||'')}`;return/API_KEY_INVALID|API key/i.test(m)||r.status===401||r.status===403?'llave_mala':/location/i.test(m)?'lugar':r.status===429?'rate_limited':r.status>=500?'ocupado':r.status===404?'otro':'pedido'};
  // de los modelos gratuitos que ofrece la clave, los rápidos que ven imágenes
  async function modelos(k=llave()){let r;try{r=await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':k}})}catch{throw falla('red')}if(!r.ok)throw falla(await clase(r));const L=((await r.json()).models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-.*flash/.test(n)&&!/image|tts|live|audio|preview|exp|robot|computer/.test(n));
-  const v=n=>+(/gemini-(\d+(?:\.\d+)?)/.exec(n)?.[1]||0),P=['gemini-flash-latest','gemini-flash-lite-latest'].filter(n=>L.includes(n));return[...new Set([...P,...L.sort((a,b)=>v(b)-v(a)||/lite/.test(a)-/lite/.test(b))])].slice(0,6)}
+  const v=n=>+(/gemini-(\d+(?:\.\d+)?)/.exec(n)?.[1]||0),P=['gemini-flash-latest','gemini-flash-lite-latest'].filter(n=>L.includes(n)),O=L.filter(n=>!P.includes(n)).sort((a,b)=>v(b)-v(a)),lite=n=>/lite/.test(n),R=[...P,...O.filter(n=>!lite(n)).slice(0,3),...O.filter(lite).slice(0,3)];try{localStorage.setItem(LM,JSON.stringify({t:Date.now(),L:R}))}catch{}return R}
+ // la lista queda guardada: así no hay que pedirla cada vez que se abre la aplicación
+ try{const g=JSON.parse(localStorage.getItem(LM));if(llave()&&g?.L?.length&&Date.now()-g.t<3*864e5)mod=g.L}catch{}
+ if(llave()){const l=document.createElement('link');l.rel='preconnect';l.href=new URL(API).origin;l.crossOrigin='';document.head.append(l)}
+ const pausa={},terco=new Set,gana={},orden=rap=>{const l=n=>/lite/.test(n),n=Date.now(),k=m=>(pausa[m]>n?100:0)+(gana[rap]===m?-10:0)+(rap?!l(m):l(m));return[...mod].sort((a,b)=>k(a)-k(b))};
+ // cuánto piensa antes de contestar: es lo que más demora
+ const piensa=(m,rap)=>terco.has(m)?{}:{thinkingConfig:/gemini-2/.test(m)?{thinkingBudget:rap?0:512}:{thinkingLevel:rap&&(/lite/.test(m)||/gemini-3-flash/.test(m))?'minimal':'low'}};
  const b64=b=>new Promise((r,x)=>{const f=new FileReader;f.onload=()=>r({inlineData:{mimeType:b.type||'image/png',data:f.result.slice(f.result.indexOf(',')+1)}});f.onerror=x;f.readAsDataURL(b)});
- async function pide(ent,{images,signal,onText}={},json){const k=llave();if(!k)throw falla('llave');let texto='';const corta=()=>Object.assign(new Error('cancelled'),{code:'cancelled',text:texto});if(signal?.aborted)throw corta();
+ async function pide(ent,{images,signal,onText,rapido=false,limite}={},json){const k=llave();if(!k)throw falla('llave');let texto='';const corta=()=>Object.assign(new Error('cancelled'),{code:'cancelled',text:texto});if(signal?.aborted)throw corta();
   const C=(typeof ent==='string'?[{role:'user',content:ent}]:ent).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));if(images?.length)C[0].parts.unshift(...await Promise.all(images.map(b64)));
-  const cuerpo=JSON.stringify({contents:C,generationConfig:{maxOutputTokens:8192,...(json?{responseMimeType:'application/json'}:{})}});let peor='';
+  const cuerpo=m=>JSON.stringify({contents:C,generationConfig:{maxOutputTokens:8192,...(json?{responseMimeType:'application/json'}:{}),...piensa(m,rapido)}});let peor='';
   try{mod??=await modelos(k)}catch(e){if(signal?.aborted)throw corta();throw e}if(!mod.length){mod=null;throw falla('ocupado')}
-  for(const m of[...mod]){let r;try{r=await fetch(`${API}models/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal,headers:{'content-type':'application/json','x-goog-api-key':k},body:cuerpo})}catch{if(signal?.aborted)throw corta();throw falla('red')}
-   if(!r.ok){const c=await clase(r);if(c==='llave_mala'||c==='lugar')throw falla(c);if(peor!=='rate_limited')peor=c;continue}
-   if(mod[0]!==m)mod=[m,...mod.filter(x=>x!==m)];
-   let fin='',buf='';const linea=l=>{if(!l.startsWith('data:'))return;let d;try{d=JSON.parse(l.slice(5))}catch{return}if(d.promptFeedback?.blockReason)fin='SAFETY';const c=d.candidates?.[0];if(c?.finishReason)fin=c.finishReason;const t=(c?.content?.parts||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('');if(t){texto+=t;onText?.({text:texto})}};
-   try{const R=r.body.getReader(),D=new TextDecoder;for(;;){const{done,value}=await R.read();buf+=done?D.decode():D.decode(value,{stream:true});const L=buf.split(/\r?\n/);buf=done?'':L.pop();L.forEach(linea);if(done)break}}catch{if(signal?.aborted)throw corta();throw falla('red',{text:texto})}
-   if(!texto.trim())throw falla(/SAFETY|BLOCK|PROHIBITED|RECITATION|SPII/.test(fin)?'refused':'ocupado');return{text:texto,truncated:fin==='MAX_TOKENS'}}
+  const cola=orden(rapido);for(let i=0;i<cola.length;i++){const m=cola[i];let r;texto='';
+   // si un modelo no empieza a contestar pronto, se prueba con otro
+   const ac=new AbortController,sale=()=>ac.abort();let tarde=false,espera=i<cola.length-1?setTimeout(()=>{tarde=true;ac.abort()},limite||(rapido?6000:12000)):0;signal?.addEventListener('abort',sale);const cierra=()=>{clearTimeout(espera);signal?.removeEventListener('abort',sale)};
+   try{r=await fetch(`${API}models/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-goog-api-key':k},body:cuerpo(m)})}catch{cierra();if(signal?.aborted)throw corta();if(tarde){pausa[m]=Date.now()+12e4;peor||='ocupado';continue}throw falla('red')}
+   if(!r.ok){cierra();const c=await clase(r);if(c==='llave_mala'||c==='lugar')throw falla(c);if(c==='pedido'&&!terco.has(m)){terco.add(m);i--;continue}pausa[m]=Date.now()+(c==='rate_limited'?6e4:c==='ocupado'?2e4:36e5);if(peor!=='rate_limited')peor=c;continue}
+   let fin='',buf='';const linea=l=>{if(!l.startsWith('data:'))return;let d;try{d=JSON.parse(l.slice(5))}catch{return}if(d.promptFeedback?.blockReason)fin='SAFETY';const c=d.candidates?.[0];if(c?.finishReason)fin=c.finishReason;const t=(c?.content?.parts||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('');if(t){clearTimeout(espera);texto+=t;onText?.({text:texto})}};
+   try{const R=r.body.getReader(),D=new TextDecoder;for(;;){const{done,value}=await R.read();buf+=done?D.decode():D.decode(value,{stream:true});const L=buf.split(/\r?\n/);buf=done?'':L.pop();L.forEach(linea);if(done)break}}catch{cierra();if(signal?.aborted)throw corta();if(tarde&&!texto){pausa[m]=Date.now()+12e4;peor||='ocupado';continue}throw falla('red',{text:texto})}
+   cierra();if(!texto.trim())throw falla(/SAFETY|BLOCK|PROHIBITED|RECITATION|SPII/.test(fin)?'refused':'ocupado');gana[rapido]=m;return{text:texto,truncated:fin==='MAX_TOKENS'}}
+  if(peor==='otro'){mod=null;try{localStorage.removeItem(LM)}catch{}}
   throw falla(peor==='rate_limited'?peor:'ocupado')}
  const s=(e,o)=>pide(e,o);s.json=async(e,o)=>{const t=(await pide(e,o,true)).text,m=/[{[][\s\S]*[}\]]/.exec(t);try{return JSON.parse(m[0])}catch{throw falla('invalid_json')}};s.limits=async()=>({images:{maxCount:8}});
  async function conecta(k){k=k.trim();if(!/^[\w.-]{20,200}$/.test(k))throw falla('llave_mala');const L=await modelos(k);if(!L.length)throw falla('ocupado');localStorage.setItem(LL,k);mod=L}
- return{s,llave,conecta,suelta(){localStorage.removeItem(LL);mod=null}}})();
+ return{s,llave,conecta,suelta(){localStorage.removeItem(LL);localStorage.removeItem(LM);mod=null}}})();
 window.sinIA=()=>!Gem.llave();
 // preguntar hablando: el reconocimiento de voz del navegador
 const Dic=(()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;const F={};let q=null;return{onPartial(f){F.p=f},onFinal(f){F.f=f},onState(f){F.s=f},async stop(){q?.stop()},

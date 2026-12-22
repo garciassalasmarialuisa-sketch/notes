@@ -19,8 +19,32 @@ const Recorte=(()=>{
   const M=lz(w,h),g=M.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';const an=x1-x0,al=y1-y0;
   // si lo principal es pequeño en la foto, lo mira otra vez de cerca
   if(Math.max(an,al)<400){dice('Mirándolo de cerca…');const p=Math.max(an,al)*.22,a=Math.max(0,x0-p)*w/640,b=Math.max(0,y0-p)*h/640,c=Math.min(640,x1+p)*w/640-a,d=Math.min(640,y1+p)*h/640-b;m=await silueta(src,[a,b,c,d]);g.drawImage(lienzoDe(m,640,640),a,b,c,d)}else g.drawImage(lienzoDe(m,640,640),0,0,w,h);
-  dice('Afinando los bordes…');await new Promise(r=>setTimeout(r,30));return lienzoDe(afina(src,lee(M),w,h),w,h)}
+  dice('Afinando los bordes…');await new Promise(r=>setTimeout(r,30));const q=limpio(lee(M),w,h),R=nivel(src,q,50);R.q=q;return R}
+ // quita manchas sueltas: las que el modelo vio con duda y las diminutas
+ function limpio(P,w,h){const z=Math.max(1,Math.max(w,h)/400),a=Math.ceil(w/z),b=Math.ceil(h/z),N=a*b,S=new Float32Array(N);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=(y/z|0)*a+(x/z|0),v=P[y*w+x];if(v>S[j])S[j]=v}
+  const id=new Int32Array(N),A=[0],F=[0];for(let i=0;i<N;i++){if(id[i]||S[i]<.12)continue;const k=A.length;A.push(0);F.push(0);const Q=[i];id[i]=k;while(Q.length){const j=Q.pop(),x=j%a;A[k]++;if(S[j]>.8)F[k]++;for(const[u,ok]of[[j-1,x>0],[j+1,x<a-1],[j-a,j>=a],[j+a,j<N-a]])if(ok&&!id[u]&&S[u]>=.12){id[u]=k;Q.push(u)}}}
+  // neblina: lo dudoso que no tiene cerca nada seguro
+  {const n=w*h,S1=new Float32Array(n);for(let i=0;i<n;i++)S1[i]=P[i]>.8?1:0;const C=media(S1,w,h,Math.max(3,Math.round(Math.max(w,h)/70)));P=new Float32Array(P);for(let i=0;i<n;i++)if(P[i]<.62)P[i]*=suave(C[i],0,.05)}
+  const M=Math.max(...F),no=F.map((f,k)=>k&&(f<A[k]*.12||f<M*.006));if(!no.some(Boolean))return P;const O=new Float32Array(P);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(no[id[(y/z|0)*a+(x/z|0)]])O[y*w+x]=0;return O}
+ // k de 0 a 100: menos quita más, más deja más. 50 es lo que vio el modelo.
+ function nivel(src,q,k){const w=src.width,h=src.height,n=w*h,t=(k-50)/50;let P=q;if(Math.abs(t)>.02){P=new Float32Array(n);const e=Math.pow(5,-t);for(let i=0;i<n;i++)P[i]=q[i]>0?Math.pow(q[i],e):0;const r=Math.max(1,Math.round(Math.max(w,h)/300*Math.abs(t)*1.6)),B=media(P,w,h,r);for(let i=0;i<n;i++)P[i]=t>0?Math.max(P[i],suave(B[i],.02,.5)):Math.min(P[i],suave(B[i],.5,.98))}return lienzoDe(afina(src,P,w,h),w,h)}
+ // ---- dibujos, letra y diagramas sobre un fondo parejo, aunque tenga sombra ----
+ function papel(src){const w=src.width,h=src.height,n=w*h,D=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,b=[1,0,0,0,0,0],F=(x,y)=>{const u=x/w*2-1,v=y/h*2-1;b[1]=u;b[2]=v;b[3]=u*u;b[4]=v*v;b[5]=u*v;return b};
+  // puntos de muestra; empieza por el borde de la foto y deja entrar lo que se parece
+  const P=[],s=Math.max(1,Math.round(Math.max(w,h)/110)),g=Math.max(2,Math.round(Math.min(w,h)*.035));for(let y=0;y<h;y+=s)for(let x=0;x<w;x+=s)P.push([x,y,x<g||y<g||x>=w-g||y>=h-g]);const bor=P.filter(p=>p[2]),med=a=>a.sort((x,y)=>x-y)[a.length>>1],m0=[0,1,2].map(c=>med(bor.map(p=>D[(p[1]*w+p[0])*4+c])));
+  const res=L=>{const A=Array.from({length:6},()=>new Float64Array(9));for(const[x,y]of L){F(x,y);const j=(y*w+x)*4;for(let i=0;i<6;i++){for(let k=0;k<6;k++)A[i][k]+=b[i]*b[k];for(let c=0;c<3;c++)A[i][6+c]+=b[i]*D[j+c]}}for(let i=0;i<6;i++){A[i][i]+=L.length*.0004+1e-6;}for(let i=0;i<6;i++){for(let k=i+1;k<6;k++){const f=A[k][i]/A[i][i];for(let c=i;c<9;c++)A[k][c]-=f*A[i][c]}}const X=[0,1,2].map(()=>new Float64Array(6));for(let c=0;c<3;c++)for(let i=5;i>=0;i--){let v=A[i][6+c];for(let k=i+1;k<6;k++)v-=A[i][k]*X[c][k];X[c][i]=v/A[i][i]}return X};
+  const en=(X,x,y)=>{F(x,y);const j=(y*w+x)*4;let d=0;for(let c=0;c<3;c++){let v=0;for(let i=0;i<6;i++)v+=X[c][i]*b[i];d+=(D[j+c]-v)**2}return Math.sqrt(d)};
+  let L=bor.filter(([x,y])=>{const j=(y*w+x)*4;return Math.hypot(D[j]-m0[0],D[j+1]-m0[1],D[j+2]-m0[2])<95});if(L.length<bor.length*.5)return null;let X=res(L);for(const T of[45,34,28,26]){L=P.filter(([x,y])=>en(X,x,y)<T);if(L.length<30)return null;X=res(L)}
+  const parejo=bor.filter(([x,y])=>en(X,x,y)<30).length/bor.length,E=L.map(([x,y])=>en(X,x,y)).sort((a,b)=>a-b),ruido=E[Math.floor(E.length*.9)],dist=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++)dist[y*w+x]=en(X,x,y);return{dist,parejo,ruido}}
+ const maximo=(A,w,h,r)=>{const O=new Float32Array(A.length),B=new Float32Array(A.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let k=Math.max(0,x-r);k<=Math.min(w-1,x+r);k++)if(A[y*w+k]>m)m=A[y*w+k];B[y*w+x]=m}for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let k=Math.max(0,y-r);k<=Math.min(h-1,y+r);k++)if(B[k*w+x]>m)m=B[k*w+x];O[y*w+x]=m}return O};
+ function dibujo(src,I,{k=50,dentro=false}={}){const w=src.width,h=src.height,n=w*h,d=I.dist,f=Math.pow(2.6,(50-k)/50),a=Math.max(9,I.ruido*1.5)*f,z=a+34*f,A=new Float32Array(n),X=maximo(d,w,h,2);for(let i=0;i<n;i++)A[i]=d[i]<=a?0:Math.min(1,(d[i]-a)/(Math.max(z,X[i]*.88/f)-a));
+  if(!dentro){ // lo de adentro de las figuras cerradas se queda: solo se va lo que llega al borde
+   const m=new Uint8Array(n),Q=[],cor=(a+z)/2,si=i=>!m[i]&&d[i]<cor;for(let x=0;x<w;x++)for(const i of[x,n-w+x])if(si(i)){m[i]=1;Q.push(i)}for(let y=0;y<h;y++)for(const i of[y*w,y*w+w-1])if(si(i)){m[i]=1;Q.push(i)}while(Q.length){const i=Q.pop(),x=i%w;if(x&&si(i-1)){m[i-1]=1;Q.push(i-1)}if(x<w-1&&si(i+1)){m[i+1]=1;Q.push(i+1)}if(i>=w&&si(i-w)){m[i-w]=1;Q.push(i-w)}if(i<n-w&&si(i+w)){m[i+w]=1;Q.push(i+w)}}for(let i=0;i<n;i++)if(!m[i]){const x=i%w,pega=x&&m[i-1]||x<w-1&&m[i+1]||i>=w&&m[i-w]||i<n-w&&m[i+w];A[i]=pega?Math.max(A[i],.5):1}}
+  // puntos de ruido del papel
+  const V=media(A,w,h,1);let s=0;for(let i=0;i<n;i++){if(V[i]<.2)A[i]=0;s+=A[i]>.5}return s<n*.0004?null:lienzoDe(A,w,h)}
+ // qué tanto de lo dibujado se perdió con el modelo
+ const falta=(M,I)=>{const o=lee(M);let a=0,b=0;for(let i=0;i<o.length;i++)if(I.dist[i]>60){a++;if(o[i]<.3)b++}return a?b/a:0};
  // quita el color del fondo que queda pegado en los bordes transparentes
  function sinHalo(c){const w=c.width,h=c.height,n=w*h,g=c.getContext('2d',{willReadFrequently:true}),D=g.getImageData(0,0,w,h),d=D.data,K=new Float32Array(n);let hay=0;for(let i=0;i<n;i++){const a=d[i*4+3];K[i]=a>=250?1:0;if(a>4&&a<250)hay++}if(!hay||hay>n*.45)return c;const r=Math.max(3,Math.round(Math.max(w,h)/240)),k=media(K,w,h,r);for(let ch=0;ch<3;ch++){const V=new Float32Array(n);for(let i=0;i<n;i++)V[i]=K[i]*d[i*4+ch];const m=media(V,w,h,r);for(let i=0;i<n;i++){const a=d[i*4+3];if(a>4&&a<250&&k[i]>.01){const f=(1-a/255)*Math.min(1,k[i]*8);d[i*4+ch]=d[i*4+ch]*(1-f)+m[i]/k[i]*f}}}g.putImageData(D,0,0);return c}
- return{solo,afina,sinHalo,lee,lienzoDe}
+ return{solo,nivel,papel,dibujo,falta,afina,sinHalo,lee,lienzoDe}
 })();
