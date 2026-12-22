@@ -7,3 +7,5 @@ Componentes de terceros incluidos en esta aplicación
 - Fuentes de Google Fonts: SIL Open Font License 1.1 (Permanent Marker, Special Elite, Satisfy, Schoolbell y Coming Soon: Apache 2.0)
 
 Diccionario de español (es_CO), de LibreOffice/Apache OpenOffice, por Santiago Bosio y colaboradores. Licencia MPL 1.1 / GPL 3 / LGPL 3 (dic/LICENCIA.txt). Se convirtió a un formato compacto; el original está en https://registry.npmjs.org/dictionary-es-co.
+
+qr.js: QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, licencia MIT.
