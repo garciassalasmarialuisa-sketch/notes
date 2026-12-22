@@ -24,7 +24,7 @@ async function fondo(t){if(!t?.startsWith?.('u:'))return null;if(!imgs.has(t)){c
 // ---------- superficies: la hoja y la lupa comparten el mismo dibujo ----------
 class Sf{
  constructor(box,pad,lupa){this.pad=pad;this.lupa=lupa;this.v={s:1,x:0,y:0};this.cw=this.ch=1;this.cost=0;this.on=!lupa;
-  [this.B,this.L,this.T]=['b','l','t'].map((n,i)=>{const c=document.createElement('canvas');c.className='capa';box.insertBefore(c,box.children[i]);if(i===0&&!lupa)c.id='base';return c.getContext('2d',i?{desynchronized:true}:undefined)});
+  [this.B,this.L,this.T]=['b','l','t'].map((n,i)=>{const c=document.createElement('canvas');c.className='capa';box.insertBefore(c,box.children[i]);if(i===0&&!lupa)c.id='base';return c.getContext('2d',i&&!window.APARTE?{desynchronized:true}:undefined)});
   this.ro=new ResizeObserver(()=>this.mide(box));this.ro.observe(box)}
  mide(box){const r=box.getBoundingClientRect();if(!r.width||!r.height)return;const w0=this.cw;this.cw=r.width;this.ch=r.height;this.dpr=Math.min(3,devicePixelRatio||1);
   for(const g of[this.B,this.L,this.T]){g.canvas.width=Math.round(this.cw*this.dpr);g.canvas.height=Math.round(this.ch*this.dpr)}
