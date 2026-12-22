@@ -16,9 +16,9 @@ const Gem=(()=>{const LL='apuntes-llave',LM='apuntes-modelos',API='https://gener
  // cuánto piensa antes de contestar: es lo que más demora
  const piensa=(m,rap)=>terco.has(m)?{}:{thinkingConfig:/gemini-2/.test(m)?{thinkingBudget:rap?0:512}:{thinkingLevel:rap&&(/lite/.test(m)||/gemini-3-flash/.test(m))?'minimal':'low'}};
  const b64=b=>new Promise((r,x)=>{const f=new FileReader;f.onload=()=>r({inlineData:{mimeType:b.type||'image/png',data:f.result.slice(f.result.indexOf(',')+1)}});f.onerror=x;f.readAsDataURL(b)});
- async function pide(ent,{images,signal,onText,rapido=false,limite}={},json){const k=llave();if(!k)throw falla('llave');let texto='';const corta=()=>Object.assign(new Error('cancelled'),{code:'cancelled',text:texto});if(signal?.aborted)throw corta();
+ async function pide(ent,{images,signal,onText,rapido=false,limite,nitida}={},json){const k=llave();if(!k)throw falla('llave');let texto='';const corta=()=>Object.assign(new Error('cancelled'),{code:'cancelled',text:texto});if(signal?.aborted)throw corta();
   const C=(typeof ent==='string'?[{role:'user',content:ent}]:ent).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));if(images?.length)C[0].parts.unshift(...await Promise.all(images.map(b64)));
-  const cuerpo=m=>JSON.stringify({contents:C,generationConfig:{maxOutputTokens:8192,...(json?{responseMimeType:'application/json'}:{}),...piensa(m,rapido)}});let peor='';
+  const cuerpo=m=>JSON.stringify({contents:C,generationConfig:{maxOutputTokens:8192,...(json?{responseMimeType:'application/json'}:{}),...piensa(m,rapido),...(nitida&&!terco.has(m)?{mediaResolution:'MEDIA_RESOLUTION_HIGH'}:{})}});let peor='';
   try{mod??=await modelos(k)}catch(e){if(signal?.aborted)throw corta();throw e}if(!mod.length){mod=null;throw falla('ocupado')}
   const cola=orden(rapido);for(let i=0;i<cola.length;i++){const m=cola[i];let r;texto='';
    // si un modelo no empieza a contestar pronto, se prueba con otro
