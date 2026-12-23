@@ -35,7 +35,7 @@ const Estudio=(()=>{
    // si son muchas hojas se piden por grupos, y cada grupo pone su parte
    const R=await Promise.allSettled(G.map((g,i)=>{const n=Math.floor(o.n*(i+1)/G.length)-Math.floor(o.n*i/G.length);return n?s.json(`${P(n,o.dif)}${pie}\nLas imágenes son, en orden, las hojas ${g.map(x=>x.n).join(', ')} de unos apuntes, casi siempre a mano.`,{...op,images:g.map(x=>x.blob)}):{l:[]}}));
    const si=R.filter(x=>x.status==='fulfilled');if(!si.length)throw R[0].reason;const vistos=new Set;return si.flatMap(x=>Array.isArray(x.value?.l)?x.value.l:[]).map(ve).filter(x=>{const k=x&&(x.q||x.f).toLowerCase();return x&&!vistos.has(k)&&vistos.add(k)})});
-  if(!r)return b.d.remove();if(r.mal)return b.pon(r.mal);const L=r.v.slice(0,o.n);if(!L.length)return b.pon('No alcancé a leer algo para estudiar en esas hojas. Escoge otras, o escribe un poco más.');
+  if(!r)return b.d.remove();if(r.mal){b.pon(r.mal);return Baozi.cuenta(b,r.espera)}const L=r.v.slice(0,o.n);if(!L.length)return b.pon('No alcancé a leer algo para estudiar en esas hojas. Escoge otras, o escribe un poco más.');
   b.d.remove();const base={nota:App.note?.t||'',nid:o.id};o.quiz?quiz(L,enChat(),{...base,otra:()=>pide('quiz')}):tarjetas(L,enChat(),{...base,otra:()=>pide('tar')})}
 
  // ---------- cuestionario ----------
