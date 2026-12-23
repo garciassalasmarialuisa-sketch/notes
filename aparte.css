@@ -5,3 +5,5 @@
 @media(max-width:860px){.lado:has(#acop){max-height:none}#acop{grid-column:1/-1}}
 
 #nucod{display:grid;justify-items:center;gap:8px;text-align:center}#nucod[hidden]{display:none}#nucod canvas{width:min(300px,100%);height:auto;border-radius:14px}
+
+#acnu{box-sizing:border-box;width:min(420px,calc(100% - 32px));margin:auto;border:0;border-radius:24px;padding:26px 24px 22px;background:var(--card);color:var(--ink);text-align:center;box-shadow:0 18px 60px var(--som)}#acnu::backdrop{background:rgba(70,35,50,.38)}#acnu h2{margin:0 0 8px;font-size:23px}#acnu p{margin:0 0 18px;font-size:16px;line-height:1.45}#acnu .wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}#acnu .b{min-height:50px;font-size:17px}
