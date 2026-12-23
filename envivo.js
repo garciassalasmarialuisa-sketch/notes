@@ -1,4 +1,4 @@
-// La voz natural de Baozi: la conversación en vivo de Google (Gemini Live), con la misma clave gratuita. Llega en pedacitos y suena mientras llega.
+// La voz natural de Baozi: la conversación en vivo de Google (Gemini Live), con la clave propia de la persona. Llega en pedacitos y suena mientras llega.
 const EnVivo=(()=>{
  const G='generativelanguage.googleapis.com',LV='apuntes-vivo';let mem={};try{mem=JSON.parse(localStorage.getItem(LV))||{}}catch{}
  const fija=()=>{try{localStorage.setItem(LV,JSON.stringify(mem))}catch{}},ver=n=>+(/gemini-(\d+(?:\.\d+)?)/.exec(n)?.[1]||0);
@@ -22,7 +22,8 @@ const EnVivo=(()=>{
      if(s.generationComplete){if(!s.turnComplete)debe++;turno?.fin()}else if(s.turnComplete){if(debe)debe--;else turno?.fin()}}if(d.goAway)c.vieja=true};
    w.onclose=e=>{clearTimeout(lim);vivo=false;if(cx===c)cx=null;const x={det:(e.reason||'se cerró').slice(0,120),cupo:/quota|exhaust|rate|limit|billing/i.test(e.reason)};turno?.no(x);no(x)}})}
  const NOM=()=>/^g:\w+$/.test(App.st.vz)?App.st.vz.slice(2):'Leda';
- const puede=()=>!!Gem.llave()&&navigator.onLine!==false&&Date.now()>descanso&&!!window.WebSocket;
+ // el cupo compartido no deja abrir esta conversación desde una página: ahí se usa la voz descargada
+ const puede=()=>!!Gem.propia()&&navigator.onLine!==false&&Date.now()>descanso&&!!window.WebSocket;
  // deja la conversación abierta desde antes, para que hable apenas haya texto
  function prepara(){if(!puede())return Promise.reject({det:'descanso'});clearTimeout(dejaT);dejaT=setTimeout(()=>{if(!suenan.length){cx?.cierra();cx=null}},9e4);
   if(cx&&(!cx.vivo||cx.vieja||cx.n>24||Date.now()-cx.t>54e4||cx.voz!==NOM()||cx.ins!==INS())){cx.cierra();cx=null}if(cx)return Promise.resolve(cx);

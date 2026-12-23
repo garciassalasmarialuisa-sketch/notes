@@ -19,3 +19,4 @@
 #cuaj,#pInv{gap:12px}#cuaj{display:grid;font-size:16px;line-height:1.45}#cuaj p,#pInv p,#pInv h3{margin:0;overflow-wrap:anywhere}#cuaj small,#pInv small{font-size:14px;line-height:1.45}#inl{display:grid;gap:8px}.inf{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--bar);border-radius:14px;padding:10px 12px}.inf>div{display:grid;min-width:0}.inf b{overflow-wrap:anywhere}.inf .b{flex:none}
 @media(max-width:480px){.inf{flex-wrap:wrap}}
 #pInv{position:fixed;z-index:14}
+#iaclave{display:grid;gap:12px}#iaclave>*{margin:10px 0 0}#iaclave summary{margin:0;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:16px;cursor:pointer}#iaclave summary::before{content:"▸";margin-right:8px}#iaclave[open] summary::before{content:"▾"}#iaen[hidden]{display:none}

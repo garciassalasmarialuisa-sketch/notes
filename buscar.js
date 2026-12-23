@@ -41,7 +41,7 @@ const Buscar=(()=>{
   finally{X.forEach(x=>van.delete(x.l.f))}}
  const ia=()=>!window.sinIA?.()&&navigator.onLine!==false;
  // con el buscador abierto lee de seguido; si no, de a poquito y solo cuando el lápiz descansa
- async function lee(){if(!App.st.busl||!ia()||Date.now()<pausa||document.hidden)return;const ob=abierto()?2:1;while(obreros<ob){obreros++;(async()=>{try{while(Date.now()>=pausa&&App.st.busl){if(!abierto()&&(gasto()>=DIA||App.reposo<2e4||Date.now()-ult<9e3))break;if(!await lee1())break}}finally{obreros--;estado()}})()}estado()}
+ async function lee(){if(!App.st.busl||!ia()||Date.now()<pausa||document.hidden)return;const ob=abierto()?2:1;while(obreros<ob){obreros++;(async()=>{try{while(Date.now()>=pausa&&App.st.busl){if(!abierto()&&(gasto()>=DIA||window.cupoPoco?.()||App.reposo<2e4||Date.now()-ult<9e3))break;if(!await lee1())break}}finally{obreros--;estado()}})()}estado()}
  // se olvida lo leído de hojas que ya no existen
  async function limpia(){const M=await carga(),S=new Set(App.notes.filter(n=>!n.del).flatMap(n=>(n.pages||[]).map(p=>p.id)));for(const id of[...M.keys()])if(!S.has(id)&&!App.note?.pages.some(p=>p.id===id)){M.delete(id);await Datos.quita('b:'+id)}}
  let latiendo=false,limpio=false;async function late(){if(latiendo||document.hidden||App.ocupado)return;latiendo=true;try{if(!limpio){limpio=true;await limpia()}await alDia(abierto());await lee();if(abierto())refresca()}catch(e){console.warn('buscador',e)}finally{latiendo=false}}
