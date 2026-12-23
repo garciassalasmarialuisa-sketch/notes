@@ -4,7 +4,7 @@ window.APARTE=true;document.documentElement.classList.add('aparte');
 const Gem=(()=>{const LL='apuntes-llave',LM='apuntes-modelos',API='https://generativelanguage.googleapis.com/v1beta/';let mod=null,avT=0;const llave=()=>{try{return localStorage.getItem(LL)||''}catch{return''}};
  const T={llave:'Para eso conéctame: Ajustes, Conectar a Baozi. Es gratis.',llave_mala:'Google no aceptó tu clave. Revísala en Ajustes, en Conectar a Baozi.',lugar:'Google no ofrece este servicio donde estás.',ocupado:'Google está muy ocupado. Intenta en un ratico.'};
  // estos avisos van después del mensaje general de cada función
- const falla=(code,x={})=>{if(T[code]&&Date.now()-avT>4000){avT=Date.now();setTimeout(()=>window.App?.say(T[code],6000),60)}return Object.assign(new Error(code),{code},x)};
+ const falla=(code,x={},callada)=>{if(!callada&&T[code]&&Date.now()-avT>4000){avT=Date.now();setTimeout(()=>window.App?.say(T[code],6000),60)}return Object.assign(new Error(code),{code},x)};
  const clase=async r=>{let e={};try{e=(await r.json()).error||{}}catch{}const m=`${e.status} ${e.message} ${JSON.stringify(e.details||'')}`;return/API_KEY_INVALID|API key/i.test(m)||r.status===401||r.status===403?'llave_mala':/location/i.test(m)?'lugar':r.status===429?'rate_limited':r.status>=500?'ocupado':r.status===404?'otro':'pedido'};
  // de los modelos gratuitos que ofrece la clave, los rápidos que ven imágenes
  async function modelos(k=llave()){let r;try{r=await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':k}})}catch{throw falla('red')}if(!r.ok)throw falla(await clase(r));const L=((await r.json()).models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-.*flash/.test(n)&&!/image|tts|live|audio|preview|exp|robot|computer/.test(n));
@@ -12,27 +12,36 @@ const Gem=(()=>{const LL='apuntes-llave',LM='apuntes-modelos',API='https://gener
  // la lista queda guardada: así no hay que pedirla cada vez que se abre la aplicación
  try{const g=JSON.parse(localStorage.getItem(LM));if(llave()&&g?.L?.length&&Date.now()-g.t<3*864e5)mod=g.L}catch{}
  if(llave()){const l=document.createElement('link');l.rel='preconnect';l.href=new URL(API).origin;l.crossOrigin='';document.head.append(l)}
- const pausa={},terco=new Set,gana={},orden=rap=>{const l=n=>/lite/.test(n),n=Date.now(),k=m=>(pausa[m]>n?100:0)+(gana[rap]===m?-10:0)+(rap?!l(m):l(m));return[...mod].sort((a,b)=>k(a)-k(b))};
+ const pausa={},terco=new Set,gana={},orden=rap=>{const lig=rap&&rap!=='charla',l=n=>/lite/.test(n),n=Date.now(),k=m=>(pausa[m]>n?100:0)+(gana[rap]===m?-10:0)+(lig?!l(m):l(m));return[...mod].sort((a,b)=>k(a)-k(b))};
  // cuánto piensa antes de contestar: es lo que más demora
- const piensa=(m,rap)=>terco.has(m)?{}:{thinkingConfig:/gemini-2/.test(m)?{thinkingBudget:rap?0:512}:{thinkingLevel:rap&&(/lite/.test(m)||/gemini-3-flash/.test(m))?'minimal':'low'}};
+ // cada modelo acepta niveles distintos: si rechaza el mínimo, se prueba «low» y se recuerda
+ let nivel={};try{nivel=JSON.parse(localStorage.getItem('apuntes-nivel'))||{}}catch{}
+ const piensa=(m,rap)=>terco.has(m)?{}:{thinkingConfig:/gemini-2/.test(m)?{thinkingBudget:rap?0:512}:{thinkingLevel:rap&&!nivel[m]?'minimal':'low'}};
  const b64=b=>new Promise((r,x)=>{const f=new FileReader;f.onload=()=>r({inlineData:{mimeType:b.type||'image/png',data:f.result.slice(f.result.indexOf(',')+1)}});f.onerror=x;f.readAsDataURL(b)});
- async function pide(ent,{images,signal,onText,rapido=false,limite,nitida}={},json){const k=llave();if(!k)throw falla('llave');let texto='';const corta=()=>Object.assign(new Error('cancelled'),{code:'cancelled',text:texto});if(signal?.aborted)throw corta();
+ const falla0=falla;async function pide(ent,{images,signal,onText,rapido=false,limite,nitida,solo,callada}={},json){const falla=(c,x)=>falla0(c,x,callada),k=llave();if(!k)throw falla('llave');let texto='';const corta=()=>Object.assign(new Error('cancelled'),{code:'cancelled',text:texto});if(signal?.aborted)throw corta();
   const C=(typeof ent==='string'?[{role:'user',content:ent}]:ent).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));if(images?.length)C[0].parts.unshift(...await Promise.all(images.map(b64)));
   const cuerpo=m=>JSON.stringify({contents:C,generationConfig:{maxOutputTokens:8192,...(json?{responseMimeType:'application/json'}:{}),...piensa(m,rapido),...(nitida&&!terco.has(m)?{mediaResolution:'MEDIA_RESOLUTION_HIGH'}:{})}});let peor='';
   try{mod??=await modelos(k)}catch(e){if(signal?.aborted)throw corta();throw e}if(!mod.length){mod=null;throw falla('ocupado')}
-  const cola=orden(rapido);for(let i=0;i<cola.length;i++){const m=cola[i];let r;texto='';
+  const cola=solo||orden(rapido);for(let i=0;i<cola.length;i++){const m=cola[i];let r;texto='';
    // si un modelo no empieza a contestar pronto, se prueba con otro
    const ac=new AbortController,sale=()=>ac.abort();let tarde=false,espera=i<cola.length-1?setTimeout(()=>{tarde=true;ac.abort()},limite||(rapido?6000:12000)):0;signal?.addEventListener('abort',sale);const cierra=()=>{clearTimeout(espera);signal?.removeEventListener('abort',sale)};
    try{r=await fetch(`${API}models/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-goog-api-key':k},body:cuerpo(m)})}catch{cierra();if(signal?.aborted)throw corta();if(tarde){pausa[m]=Date.now()+12e4;peor||='ocupado';continue}throw falla('red')}
-   if(!r.ok){cierra();const c=await clase(r);if(c==='llave_mala'||c==='lugar')throw falla(c);if(c==='pedido'&&!terco.has(m)){terco.add(m);i--;continue}pausa[m]=Date.now()+(c==='rate_limited'?6e4:c==='ocupado'?2e4:36e5);if(peor!=='rate_limited')peor=c;continue}
+   if(!r.ok){cierra();const c=await clase(r);if(c==='llave_mala'||c==='lugar')throw falla(c);if(c==='pedido'&&rapido&&!nivel[m]&&!/gemini-2/.test(m)){nivel[m]=1;try{localStorage.setItem('apuntes-nivel',JSON.stringify(nivel))}catch{}i--;continue}if(c==='pedido'&&!terco.has(m)){terco.add(m);i--;continue}pausa[m]=Date.now()+(c==='rate_limited'?6e4:c==='ocupado'?2e4:36e5);if(peor!=='rate_limited')peor=c;continue}
    let fin='',buf='';const linea=l=>{if(!l.startsWith('data:'))return;let d;try{d=JSON.parse(l.slice(5))}catch{return}if(d.promptFeedback?.blockReason)fin='SAFETY';const c=d.candidates?.[0];if(c?.finishReason)fin=c.finishReason;const t=(c?.content?.parts||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('');if(t){clearTimeout(espera);texto+=t;onText?.({text:texto})}};
    try{const R=r.body.getReader(),D=new TextDecoder;for(;;){const{done,value}=await R.read();buf+=done?D.decode():D.decode(value,{stream:true});const L=buf.split(/\r?\n/);buf=done?'':L.pop();L.forEach(linea);if(done)break}}catch{cierra();if(signal?.aborted)throw corta();if(tarde&&!texto){pausa[m]=Date.now()+12e4;peor||='ocupado';continue}throw falla('red',{text:texto})}
    cierra();if(!texto.trim())throw falla(/SAFETY|BLOCK|PROHIBITED|RECITATION|SPII/.test(fin)?'refused':'ocupado');gana[rapido]=m;return{text:texto,truncated:fin==='MAX_TOKENS'}}
   if(peor==='otro'){mod=null;try{localStorage.removeItem(LM)}catch{}}
   throw falla(peor==='rate_limited'?peor:'ocupado')}
- const s=(e,o)=>pide(e,o);s.json=async(e,o)=>{const t=(await pide(e,o,true)).text,m=/[{[][\s\S]*[}\]]/.exec(t);try{return JSON.parse(m[0])}catch{throw falla('invalid_json')}};s.limits=async()=>({images:{maxCount:8}});
- async function conecta(k){k=k.trim();if(!/^[\w.-]{20,200}$/.test(k))throw falla('llave_mala');const L=await modelos(k);if(!L.length)throw falla('ocupado');localStorage.setItem(LL,k);mod=L}
- return{s,llave,conecta,suelta(){localStorage.removeItem(LL);localStorage.removeItem(LM);mod=null}}})();
+ // conversar: si el primer modelo no arranca en un momentico, otro empieza a la par, y contesta el que llegue primero
+ async function carrera(ent,o){const k=llave();if(!k)throw falla('llave');try{mod??=await modelos(k)}catch(e){if(o.signal?.aborted)throw Object.assign(new Error('cancelled'),{code:'cancelled',text:''});throw e}
+  const Q=orden(o.rapido).slice(0,5);if(!Q.length)throw falla('ocupado');const li=n=>/lite/.test(n),seg=Q.findIndex((m,i)=>i&&li(m)!==li(Q[0]));if(seg>1)Q.splice(1,0,...Q.splice(seg,1)); // el segundo es de la otra clase: casi nunca están lentas las dos
+  return new Promise((ok,no)=>{let i=0,van=0,due=null,rel=0,mal=null,fin=false;const A=[],cierra=()=>{fin=true;clearTimeout(rel);clearTimeout(tope)},tope=setTimeout(()=>{if(due||fin)return;cierra();A.forEach(a=>a.abort());no(falla('ocupado'))},2e4);
+   const lanza=()=>{clearTimeout(rel);if(due||fin||i>=Q.length)return;const m=Q[i++],a=new AbortController,t0=Date.now();A.push(a);van++;if(i<3)rel=setTimeout(lanza,o.carrera);
+     pide(ent,{...o,solo:[m],callada:true,signal:a.signal,onText:d=>{if(fin||due&&due!==a)return;if(!due){due=a;clearTimeout(rel);clearTimeout(tope);gana[o.rapido]=m;A.forEach(x=>x!==a&&x.abort())}o.onText?.(d)}}).then(r=>{if(fin)return;cierra();ok(r)},e=>{van--;if(fin)return;if(due===a||e.code==='cancelled'&&o.signal?.aborted||/llave|lugar|refused/.test(e.code)){cierra();A.forEach(x=>x.abort());return no(e.code==='cancelled'?e:falla(e.code,{text:e.text}))}if(due)return;if(e.code!=='cancelled'&&mal?.code!=='rate_limited')mal=e;if(i<Q.length)lanza();else if(!van){cierra();no(falla(mal?.code||'ocupado'))}})};
+   o.signal?.addEventListener('abort',()=>A.forEach(a=>a.abort()),{once:true});if(o.signal?.aborted){cierra();return no(Object.assign(new Error('cancelled'),{code:'cancelled',text:''}))}lanza()})}
+ const s=(e,o)=>o?.carrera?carrera(e,o):pide(e,o);s.json=async(e,o)=>{const t=(await pide(e,o,true)).text,m=/[{[][\s\S]*[}\]]/.exec(t);try{return JSON.parse(m[0])}catch{throw falla('invalid_json')}};s.limits=async()=>({images:{maxCount:8}});
+ async function conecta(k){k=k.trim();if(!/^[\w.-]{20,200}$/.test(k))throw falla('llave_mala');const L=await modelos(k);if(!L.length)throw falla('ocupado');localStorage.setItem(LL,k);mod=L;EnVivo.olvida()}
+ return{s,llave,conecta,suelta(){localStorage.removeItem(LL);localStorage.removeItem(LM);mod=null;EnVivo.olvida()}}})();
 window.sinIA=()=>!Gem.llave();
 // preguntar hablando: el reconocimiento de voz del navegador
 const Dic=(()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;const F={};let q=null;return{onPartial(f){F.p=f},onFinal(f){F.f=f},onState(f){F.s=f},async stop(){q?.stop()},
