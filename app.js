@@ -148,7 +148,7 @@ function smooth(q){const a=cur.sm;if(!a)return cur.sm=q;const k=cur.snap?1:1-st.
 function put(q,force){const l=cur.pts[cur.pts.length-1];if(l&&!force&&Math.hypot(q[0]-l[0],q[1]-l[1])<.45/cur.sf.v.s)return;cur.pts.push(q);cur.b.add(q)}
 function start(e,S){
  S.rect=S.pad.getBoundingClientRect();clearTimeout(zT);clearTimeout(recT);const er=st.tool==='borrador'||(e.pointerType==='pen'&&(e.buttons&34)),q=S.pos(e);
- cur={id:e.pointerId,sf:S,er,pts:[],q0:q,q1:q,t0:e.timeStamp,x0:e.clientX,y0:e.clientY};if(st.largo&&!S.lupa)quieto(cur);
+ cur={id:e.pointerId,tp:e.pointerType,ut:performance.now(),sf:S,er,pts:[],q0:q,q1:q,t0:e.timeStamp,x0:e.clientX,y0:e.clientY};if(st.largo&&!S.lupa)quieto(cur);
  if(regla.on&&!S.lupa){const l=local(e),b=Reg.borde(l,st.reg);if(b.d<-9){cur.regla=Reg.mango(l,st.reg)?'gira':'mueve';cur.r0={...regla};return}if(!er&&b.d<26)cur.snap=b}
  if(er){cur.before=strokes;cur.aj=window.Compa?.ajenos();cur.s=st.sizes.borrador;sel=null;rub(e);return}
  const k=st.tool;
@@ -214,7 +214,7 @@ function finish(e){
 let recT=0,porRec=[];const recT0=()=>{clearTimeout(recT);porRec=[];clearTimeout(mejT);porMej=[]};
 function endereza(){clearTimeout(recT);if(!porRec.length)return;if(cur||gest||performance.now()-lastPen<350||Baozi.calculando){recT=setTimeout(endereza,400);return}
  const S=new Set(strokes),l=porRec.filter(o=>S.has(o));porRec=[];ponRecta(l)}
-function ponRecta(l){l=l.filter(o=>!o.g);const M=Recta.arregla(l,page.tpl,page,st.rk/100);if(!M.size)return false;Trad.cambio(M);push(strokes.map(o=>M.get(o)||o));ask();return M}
+function ponRecta(l){if(!page)return false;l=l.filter(o=>!o.g);const M=Recta.arregla(l,page.tpl,page,st.rk/100);if(!M.size)return false;Trad.cambio(M);push(strokes.map(o=>M.get(o)||o));ask();return M}
 function lanzaMagia(){if(cur||!magia.length)return;const l=magia.filter(o=>!o.ya);if(!l.length)return;l.forEach(o=>o.ya=1);const b=union(l);Baozi.explica(b,l);setTimeout(()=>{magia=magia.filter(o=>!l.includes(o));ask()},1500)}
 // Tres toques rápidos con el lápiz: el círculo de lápices.
 // Cuatro: la viñeta predeterminada, donde se tocó. El círculo espera un instante por si viene el cuarto toque.
@@ -235,7 +235,7 @@ let antB='';const QUIETO=3000;
 function sinQuieto(c){if(!c.qt)return;clearTimeout(c.qt);clearTimeout(c.qa);c.qt=0;$('anillo').hidden=true}
 function quieto(c){c.qa=setTimeout(()=>{if(cur!==c||c.regla)return;const a=$('anillo'),r=$('vista').getBoundingClientRect();a.style.left=c.x0-r.left+'px';a.style.top=c.y0-r.top+'px';a.hidden=false},800);
  c.qt=setTimeout(()=>{if(cur!==c)return;sinQuieto(c);if(c.regla||c.mueve||c.bor||c.mg||lock)return;cancela();toque=null;navigator.vibrate?.(30);if(st.tool==='borrador')usa(TOOLS[antB]||EXTRA[antB]&&antB!=='magia'&&antB!=='borrador'?antB:TOOLS[st.prev]?st.prev:'boli');else{antB=st.tool;usa('borrador');say('Borrador. Deja el lápiz quieto otros 3 segundos y vuelve el que tenías.',4000)}},QUIETO)}
-function cancela(){const c=cur;if(!c)return;sinQuieto(c);cur=null;if(c.er||c.ton)strokes=c.before;if(c.b)c.sf.L.restore();if(c.regla)Object.assign(regla,c.r0);if(c.mueve)sel.dx=sel.dy=0;c.sf.wipe(c.sf.L);c.sf.wipeT();ask()}
+function cancela(){const c=cur;if(!c)return;sinQuieto(c);cur=null;if((c.er||c.ton)&&c.before)strokes=c.before;if(c.b)c.sf.L.restore();if(c.regla)Object.assign(regla,c.r0);if(c.mueve&&sel)sel.dx=sel.dy=0;c.sf.wipe(c.sf.L);c.sf.wipeT();ask()}
 
 // ---------- borrador ----------
 const near=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?clamp(0,1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
@@ -512,11 +512,22 @@ function sueltaHojas(g,t){const v=sf.v,quieto=t-g.te>90;if(g.zoom){tope();sf.ask
  if(hor()&&cabe()){const paso=dos()?2:1,b=g.i0-(dos()?g.i0%2:0),mx=g.raw.x-g.v0.x,vx=quieto?0:g.vx,d=g.eje==='x'&&(Math.abs(mx)>sf.cw*.2||Math.abs(vx)>.35&&Math.abs(mx)>24)?(Math.abs(vx)>.35?-Math.sign(vx):-Math.sign(mx)):0,j=b+d*paso;
   if(d&&j>=0&&j<note.pages.length)return irA(j);const y=v.y+(quieto||g.eje!=='y'?0:g.vy*220),i=ix();return animaA({...vistaDe(i),y},g.eje==='y'?380:240,elegida)}
  animaA(quieto?{...v}:{...v,x:v.x+g.vx*220,y:v.y+g.vy*260},quieto?200:460,elegida)}
+// cierra el trazo pase lo que pase: si algo falla, no puede quedar la hoja esperando un lápiz que ya no está
+function acaba(e){const c=cur;if(!c)return;try{if(e.type==='pointercancel'&&c.touch)cancela();else finish(e)}catch(x){console.warn('trazo',x)}
+ if(cur===c){cur=null;try{sinQuieto(c);if((c.er||c.ton)&&c.before)strokes=c.before;if(c.b)c.sf.L.restore();if(sel)sel.dx=sel.dy=0;c.sf.wipe(c.sf.L);c.sf.wipeT();ask()}catch(x){console.warn('trazo',x)}}}
+// a veces la tableta no avisa que el lápiz se levantó. Se nota porque llega otra señal: ahí se cierra el trazo y se guarda lo escrito
+const pegado=()=>{const c=cur;if(c)acaba({type:'pointercancel',pointerId:c.id,pointerType:c.tp,clientX:c.x1??c.x0,clientY:c.y1??c.y0,timeStamp:performance.now()});if(!c||c.touch)suelta()};
+addEventListener('pointerdown',e=>{if(!cur||e.pointerId===cur.id)return;const q=performance.now()-cur.ut;if(q>(e.target.closest?.('#pad,#zpad')?1500:400))pegado()},true);
+addEventListener('pointermove',e=>{if(cur&&!e.buttons&&e.pointerType===cur.tp&&cur.tp!=='touch'&&performance.now()-cur.ut>60)pegado()},true);
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(cur?.id===e.pointerId)acaba(e);else if(!cur)fingers.delete(e.pointerId)});
+addEventListener('blur',()=>{if(cur||fingers.size)pegado()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(cur||fingers.size))pegado()},true);
 for(const S of[sf,zf]){const pad=S.pad;
+ pad.addEventListener('lostpointercapture',e=>{const c=cur;if(c?.id===e.pointerId)setTimeout(()=>{if(cur===c)pegado()},30)});
  pad.addEventListener('pointerdown',e=>{e.preventDefault();anim=null;$('pegbar').hidden=true;cierraTexto();if(document.activeElement!==document.body)document.activeElement?.blur?.();panel();if(!page)return;
   const touch=e.pointerType==='touch',cap=()=>{try{pad.setPointerCapture(e.pointerId)}catch{}};
   if(!touch){if(e.pointerType==='mouse'&&e.button!==0)return;
    if(e.pointerType==='pen'){lastPen=e.timeStamp;if(cur)cancela();if(fingers.size){if(origin){sf.v={...origin.v};Z.x=origin.x;Z.y=origin.y;Object.assign(regla,origin.r)}suelta();apunta();sf.redraw();zf.redraw()}}else if(cur)return;if(S===sf&&!porHoja(e))return;if(lock)return say('Esta hoja todavía se está cargando');if(window.Compa?.mira())return say('En este apunte solo puedes mirar. Muévelo con el dedo.');cap();start(e,S);return}
+  if(e.isPrimary&&fingers.size&&!cur)suelta();
   if((cur&&!cur.touch)||e.timeStamp-lastPen<700)return;
   const enSel=sel&&st.tool==='lazo'&&S===sf&&(()=>{const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-S.v.x)/S.v.s,y=(e.clientY-r.top-S.v.y)/S.v.s,b=sel.box;return x>b[0]-12&&x<b[2]+12&&y>b[1]-12&&y<b[3]+12})();
   if((st.mano==='dedo'&&!window.Compa?.mira()||enSel)&&!fingers.size&&!cur&&(enSel||S!==sf||porHoja(e))&&!lock){cap();fingers.set(e.pointerId,[e.clientX,e.clientY]);start(e,S);cur.touch=true;return}
@@ -526,7 +537,7 @@ for(const S of[sf,zf]){const pad=S.pad;
    if(S===sf&&!enR){const g=gest;clearTimeout(largo);largo=setTimeout(()=>{if(gest===g&&fingers.size===1&&!g.fue&&!lock&&note.tipo!=='doc'){g.largo=1;const r=pad.getBoundingClientRect(),q=[g.p0[0]-r.left,g.p0[1]-r.top];pegaAqui([(q[0]-sf.v.x)/sf.v.s,(q[1]-sf.v.y)/sf.v.s])}},560)}}
   fingers.set(e.pointerId,[e.clientX,e.clientY]);if(fingers.size>1)gest.t0=-1e9;regrip()});
  pad.addEventListener('pointermove',e=>{if(e.pointerType==='pen')lastPen=e.timeStamp;
-  if(cur){if(e.pointerId===cur.id){move(e);if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY])}return}
+  if(cur){if(e.pointerId===cur.id){cur.ut=performance.now();cur.x1=e.clientX;cur.y1=e.clientY;move(e);if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY])}return}
   if(!fingers.has(e.pointerId)||!gest)return;const o={...gest};fingers.set(e.pointerId,[e.clientX,e.clientY]);regrip();const dx=gest.x-o.x,dy=gest.y-o.y;
   if(gest.regla){regla.x+=dx;regla.y+=dy;if(o.a!=null&&gest.a!=null)regla.a+=Math.atan2(Math.sin(gest.a-o.a),Math.cos(gest.a-o.a));pintaRegla();return}
   if(gest.sf===zf){Z.x-=dx/zf.v.s;Z.y-=dy/zf.v.s;if(o.d>10&&gest.d>10)Z.w=clamp(160,800,Z.w*o.d/gest.d);Z.x=clamp(0,W-Z.w,Z.x);Z.y=clamp(0,H-altoZ(),Z.y);const s=zf.cw/Z.w;zf.v={s,x:-Z.x*s,y:-Z.y*s};ask();return}
@@ -534,7 +545,7 @@ for(const S of[sf,zf]){const pad=S.pad;
   if(o.d>10&&gest.d>10){const v=sf.v,r=pad.getBoundingClientRect();v.x+=dx;v.y+=dy;if(Math.abs(gest.d-(gest.d0??=o.d))>26)gest.zoom=1;if(gest.zoom){zoomAt(gest.d/o.d,gest.x-r.left,gest.y-r.top);gest.raw={...v};gest.tira=0;return}v.x-=dx;v.y-=dy}
   pasea(dx,dy,e.timeStamp)});
  for(const t of['pointerup','pointercancel'])pad.addEventListener(t,e=>{if(e.pointerType==='pen')lastPen=e.timeStamp;const had=fingers.delete(e.pointerId);
-  if(cur&&e.pointerId===cur.id){if(t==='pointercancel'&&cur.touch)cancela();else finish(e);return}
+  if(cur&&e.pointerId===cur.id){acaba(e);return}
   if(!had||cur||!gest)return;const g=gest;
   if(!fingers.size){gest=null;if(g.regla){regla.a=iman(regla.a);pintaRegla()}else if(g.sf===sf&&(g.fue||g.zoom))sueltaHojas(g,e.timeStamp);clearTimeout(largo);if(g.largo)return;
    const tx=st.tool==='texto'||st.mano==='teclado';if(t==='pointerup'&&e.timeStamp-g.t0<(tx?540:280)&&Math.hypot(e.clientX-g.p0[0],e.clientY-g.p0[1])<(tx?18:10)&&(S!==sf||porHoja(e,1))&&!lock){S.rect=pad.getBoundingClientRect();toqueDedo(S.pos(e),e)}}else regrip()});
@@ -615,7 +626,7 @@ function mejora(l){const G=[],cerca=(a,b)=>a[0]<b[2]+16&&a[2]>b[0]-16&&a[1]<b[3]
  const M=new Map,N=[];for(const g of G){g.sort((a,b)=>l.indexOf(a)-l.indexOf(b));for(const f of Figuras.reconoce(g.map(o=>o.pts))){const O=f.i.map(i=>g[i]),o=O[0],pr=O.flatMap(o=>o.pts),m=k=>pr.reduce((a,p)=>a+p[k],0)/pr.length,p=clamp(.25,.8,m(2)),t=m(3),n=trazo(o.k,o.c,o.s,o.o,f.P.map(q=>[q[0],q[1],p,t]),o.e,{...extraDe(o),g:1});O.forEach((x,i)=>M.set(x,i?null:n));N.push([f.t,n])}}
  return N.length?{M,N}:null}
 function ponMejora(l){const R=mejora(l);if(!R)return null;Trad.cambio(new Map([...R.M].filter(m=>m[1])));push(strokes.flatMap(o=>R.M.has(o)?(R.M.get(o)?[R.M.get(o)]:[]):[o]));ask();const C={};for(const[t]of R.N)C[t]=(C[t]||0)+1;const t=Object.keys(C);say(t.length===1&&C[t[0]]===1?`Listo: ${t[0]}. Con deshacer vuelve tu dibujo.`:`Listo: mejoré ${R.N.length} dibujos. Con deshacer vuelven.`,3500);return R}
-function mejYa(){clearTimeout(mejT);if(!porMej.length)return;if(cur||gest||performance.now()-lastPen<350){mejT=setTimeout(mejYa,350);return}const S=new Set(strokes),l=porMej.filter(o=>S.has(o));porMej=[];if(!l.length)return;const b=union(l);if(Math.hypot(b[2]-b[0],b[3]-b[1])>58)ponMejora(l)}
+function mejYa(){clearTimeout(mejT);if(!porMej.length||!page)return;if(cur||gest||performance.now()-lastPen<350){mejT=setTimeout(mejYa,350);return}const S=new Set(strokes),l=porMej.filter(o=>S.has(o));porMej=[];if(!l.length)return;const b=union(l);if(Math.hypot(b[2]-b[0],b[3]-b[1])>58)ponMejora(l)}
 
 // ---------- posición: qué queda encima de qué ----------
 function ordena(modo){if(!sel||lock)return;const S=sel.set,T=strokes.filter(o=>o.k==='cinta'),D=[0,1].flatMap(c=>strokes.filter(o=>o.k!=='cinta'&&capaDe(o)===c)),G=D.filter(o=>S.has(o)),R=D.filter(o=>!S.has(o));if(!G.length)return say('Las cintas siempre van encima de todo');
@@ -659,7 +670,7 @@ function tonoNota(t){if(!note)return;if(t)note.th=t;else delete note.th;TEMA.not
 $('thue').oninput=e=>{st.th=+e.target.value;st.tk=1;ajustes();tema();ask();for(const b of $('temas').children)b.setAttribute('aria-pressed','false')};verTonos();
 // tipo de línea
 $('estb').onclick=()=>{panel('pEst');verEst()};
-function verEst(){const k=st.tool,F=k==='formas',c=claro(st.cols[k])?'#c9b9bf':st.cols[k];$('estt').textContent='Para: '+nombre(k);$('ests').replaceChildren(...Object.entries(LINEAS).map(([e,[n]])=>{const b=document.createElement('button'),q=document.createElement('canvas');q.width=260;q.height=76;const g=q.getContext('2d');g.scale(2,2);const p=[];for(let i=0;i<=30;i++)p.push([12+i*3.55,19+Math.sin(i/4.8)*6,.5,0]);dibuja(g,trazo(F?'marcador':k,c,clamp(2,7,st.sizes[k]),1,p,e));b.append(q,n);b.dataset.e=e;b.setAttribute('aria-pressed',(st.est[k]||'')===e);b.onclick=()=>{st.est[k]=e;ajustes();ui(1);verEst()};return b}))}
+function verEst(){const k=st.tool,F=k==='formas';if(!F&&!TOOLS[k])return panel();const c=claro(st.cols[k])?'#c9b9bf':st.cols[k];$('estt').textContent='Para: '+nombre(k);$('ests').replaceChildren(...Object.entries(LINEAS).map(([e,[n]])=>{const b=document.createElement('button'),q=document.createElement('canvas');q.width=260;q.height=76;const g=q.getContext('2d');g.scale(2,2);const p=[];for(let i=0;i<=30;i++)p.push([12+i*3.55,19+Math.sin(i/4.8)*6,.5,0]);dibuja(g,trazo(F?'marcador':k,c,clamp(2,7,st.sizes[k]),1,p,e));b.append(q,n);b.dataset.e=e;b.setAttribute('aria-pressed',(st.est[k]||'')===e);b.onclick=()=>{st.est[k]=e;ajustes();ui(1);verEst()};return b}))}
 // letra recta: intensidad
 function verRec(){$('ron').checked=st.recta;$('rkr').value=st.rk;const k=st.rk;$('rko').textContent=k<25?'Suave':k<50?'Media':k<75?'Fuerte':k<95?'Muy fuerte':'Total';$('rkt').textContent=k<25?'Endereza un poco el renglón y deja tu letra casi igual.':k<50?'Endereza el renglón y lo que quedó ondulado.':k<75?'Endereza lo muy doblado y empieza a acomodar cada letra.':k<95?'Acomoda también las letras volteadas, subidas o bajadas.':'Todo derecho: renglón, letras e inclinación. Tu letra cambia más.';for(const b of $('rkn').children)b.setAttribute('aria-pressed',+b.dataset.v===k);
  const c=$('rprev'),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.scale(2,2);g.font='600 14px Nunito,system-ui,sans-serif';g.fillStyle=TEMA.tenue;g.fillText('Lo que escribes',8,16);g.fillText('Como queda',8,128);const pinta=(L,y)=>{g.strokeStyle='#d5e3ec';g.lineWidth=1;g.beginPath();g.moveTo(8,y+78);g.lineTo(392,y+78);g.stroke();for(const p of L)dibuja(g,trazo('boli','#17339b',3,1,p.map(q=>[q[0],q[1]+y,.5,0]),''))};pinta(Recta.muestra(),10);pinta(Recta.prueba(k/100),122)}
@@ -721,7 +732,7 @@ async function aTodas(t,pc){const n=note,i=await fondo(t);for(const p of[...n.pa
 chips('talls',{1:'Solo en esta hoja',n:'En esta y en las nuevas',t:'En todas las hojas'},'tall',async()=>{if(!page||lock)return;await pon(page.tpl,page.pc);say({1:'Lo que escojas será solo para esta hoja',n:'Las hojas nuevas saldrán con esta plantilla',t:'Todas las hojas de esta nota quedaron con esta plantilla, y las nuevas también'}[st.tall],4000)});
 async function plantillas(){verSz();
  const mias=(await Datos.todos('t:').catch(()=>[])).filter(t=>!t.del&&!t.img).sort((a,b)=>b.m-a.m),L=[...Object.entries(TPL),...mias.map(t=>['u:'+t.id,t.n])];
- $('tpls').replaceChildren(...L.map(([k,n])=>{const d=document.createElement('div'),b=document.createElement('button'),c=document.createElement('canvas');b.className='h';c.width=200;c.height=Math.round(Math.min(420,200*H/W));const g=c.getContext('2d'),zt=Math.min(200/W,c.height/H);g.scale(zt,zt);if(k.startsWith('u:')){papel(g,'blanca',page.pc);fondo(k).then(i=>i&&papel(g,k,page.pc,i))}else papel(g,k,page.pc);b.append(c,n);b.setAttribute('aria-pressed',page.tpl===k);b.onclick=()=>pon(k,page.pc);d.append(b);
+ if(!page)return;$('tpls').replaceChildren(...L.map(([k,n])=>{const d=document.createElement('div'),b=document.createElement('button'),c=document.createElement('canvas');b.className='h';c.width=200;c.height=Math.round(Math.min(420,200*H/W));const g=c.getContext('2d'),zt=Math.min(200/W,c.height/H);g.scale(zt,zt);if(k.startsWith('u:')){papel(g,'blanca',page.pc);fondo(k).then(i=>i&&papel(g,k,page.pc,i))}else papel(g,k,page.pc);b.append(c,n);b.setAttribute('aria-pressed',page.tpl===k);b.onclick=()=>pon(k,page.pc);d.append(b);
   if(k.startsWith('u:')){const x=document.createElement('button');x.className='x';x.setAttribute('aria-label','Quitar plantilla '+n);x.innerHTML='<i>✕</i>';let s=0;x.onclick=async()=>{if(!s){s=1;say('Toca otra vez para quitar esta plantilla');setTimeout(()=>s=0,3500);return}const t=await Datos.get('t:'+k.slice(2));t.del=true;t.m=Date.now();await Datos.put('t:'+t.id,t);Datos.marca('t:'+t.id);if(st.tpl===k)st.tpl='rayas';plantillas()};d.append(x)}return d}));
  for(const b of $('papeles').children)b.setAttribute('aria-pressed',b.dataset.p===page.pc)}
 async function agrega(n,pinta,an=1500,al=2121){const c=document.createElement('canvas');c.width=an;c.height=al;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,an,al);await pinta(g,c);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),t={id:nid(),n:n.slice(0,40),m:Date.now(),blob};await Datos.put('t:'+t.id,t);Datos.marca('t:'+t.id);return'u:'+t.id}
@@ -802,7 +813,7 @@ async function aWord(modo){if(pasando||lock||!note)return;panel();cierraTexto();
   if(note!==n||cur)return;await guarda();delete n.tmp;if(!notes.includes(n))notes.push(n);const m=Date.now(),d=ya||hojaNueva('blanca','#ffffff');if(!ya||modo==='suma'){d.m=m;await Datos.put('p:'+d.id,{m,ink:{doc:bl}});Datos.marca('p:'+d.id);n.docm=N}n.hojaV=ix();n.hojas=n.pages;delete n.docp;n.pages=[d];n.tipo='doc';await guardaNota(n);await abre(n,0);
   say(av.foto?'Listo. La letra que no pude leer quedó como imagen. Tus hojas a mano siguen guardadas.':'Listo: ya es un documento. Tus hojas a mano siguen guardadas; vuelves a ellas con el botón del lápiz.',6000)}
  catch(e){console.warn('word',e);say('No se pudo pasar a documento. Tu nota sigue igual.',5000)}finally{pasando=false}}
-async function aHojas(){if(pasando||lock||!note)return;pasando=true;try{Orto.apaga();await guarda();const n=note;delete n.tmp;if(!notes.includes(n))notes.push(n);n.docp=n.pages[0];n.pages=n.hojas?.length?n.hojas:[hojaNueva()];n.docm??=0;delete n.hojas;n.tipo='';await guardaNota(n);await abre(n,n.hojaV||0);say('Estas son tus hojas a mano. El documento sigue guardado: toca el botón de Word para volver.',5000)}finally{pasando=false}}
+async function aHojas(){if(pasando||lock||!note)return;pasando=true;try{Orto.apaga();const n=note;await guarda();if(note!==n)return;delete n.tmp;if(!notes.includes(n))notes.push(n);n.docp=n.pages[0];n.pages=n.hojas?.length?n.hojas:[hojaNueva()];n.docm??=0;delete n.hojas;n.tipo='';await guardaNota(n);await abre(n,n.hojaV||0);say('Estas son tus hojas a mano. El documento sigue guardado: toca el botón de Word para volver.',5000)}finally{pasando=false}}
 $('dhoja').onclick=aHojas;$('wabre').onclick=()=>aWord('abre');$('wsuma').onclick=()=>aWord('suma');
 
 // ---------- lo que usan Baozi, el inicio y los documentos ----------
