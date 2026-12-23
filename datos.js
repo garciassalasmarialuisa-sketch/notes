@@ -6,6 +6,8 @@ const Datos=(()=>{
  const get=async k=>{await abre;return idb?op('readonly',s=>s.get(k)):mem.get(k)};
  const put=async(k,v)=>{await abre;return idb?op('readwrite',s=>s.put(v,k)):void mem.set(k,v)};
  const todos=async p=>{await abre;if(!idb)return[...mem].filter(([k])=>k.startsWith(p)).map(x=>x[1]);return op('readonly',s=>s.getAll(IDBKeyRange.bound(p,p+'\uffff')))};
+ // solo para lo que se puede volver a calcular (lo leído por el buscador)
+ const quita=async k=>{if(!k.startsWith('b:'))return;await abre;return idb?op('readwrite',s=>s.delete(k)):void mem.delete(k)};
  const col=n=>db.collection(U+'/lists/'+n);
  const zip=async o=>{const b=new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8190)s+=btoa(String.fromCharCode(...b.subarray(i,i+8190)));return s};
  const unzip=async s=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())};
@@ -23,7 +25,7 @@ const Datos=(()=>{
  async function empuja(){clearTimeout(timer);if(!ok||busy||!dirty.size)return;busy=true;onEstado('subiendo');let mal=null;
   for(const k of[...dirty].sort((a,b)=>(a[0]==='n')-(b[0]==='n'))){const id=k.slice(2);dirty.delete(k);try{if(k[0]==='p')await subeHoja(id);else if(k[0]==='t')await subePlant(id);else if(k[0]==='c')await subeCita(id);else if(k[0]==='s')await subeGuardado(id);else{const n=await get(k);if(n)await col('notas').doc(id).set(n)}}catch(e){dirty.add(k);mal=e;if(['revoked','not_granted'].includes(e?.code)){ok=false;break}if(k[0]==='p')break}}
   busy=false;await put('sucio',[...dirty]).catch(()=>{});onEstado(mal?(mal.code==='quota_exceeded'?'lleno':'pendiente'):'guardado');if(ok&&dirty.size)timer=setTimeout(empuja,mal?30000:1500)}
- return{get,put,todos,hay:()=>ok,persiste:()=>!!idb,
+ return{quita,get,put,todos,hay:()=>ok,persiste:()=>!!idb,
   marca(...k){k.forEach(x=>dirty.add(x));put('sucio',[...dirty]).catch(()=>{});clearTimeout(timer);if(ok)timer=setTimeout(empuja,3500)},empuja,
   estado(f){onEstado=f},
   async hoja(id,m){const l=await get('p:'+id);if(l&&l.m>=m)return l;if(ok){const r=await bajaHoja(id).catch(()=>null);if(r&&(!l||r.m>l.m)){await put('p:'+id,r);return r}}return l?{...l,vieja:l.m<m}:null},
