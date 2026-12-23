@@ -1,7 +1,7 @@
 // Guardado: primero en la tableta (IndexedDB) y luego en la cuenta (base privada de la página).
 const Datos=(()=>{
  let idb=null,mem=new Map,db=null,assets=null,U='',ok=false;const dirty=new Set;let busy=false,timer=0,onEstado=()=>{};
- const abre=new Promise(r=>{try{const q=indexedDB.open('apuntes-rosa',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()}catch{r()}});
+ const abre=new Promise(r=>{try{const q=indexedDB.open(window.BASEDATOS||'apuntes-rosa',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()}catch{r()}});
  const op=async(m,f)=>{await abre;if(!idb)return null;return new Promise((r,x)=>{const t=idb.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>r(q?.result);t.onerror=t.onabort=()=>x(t.error)})};
  const get=async k=>{await abre;return idb?op('readonly',s=>s.get(k)):mem.get(k)};
  const put=async(k,v)=>{await abre;return idb?op('readwrite',s=>s.put(v,k)):void mem.set(k,v)};
