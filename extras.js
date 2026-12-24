@@ -74,7 +74,7 @@ const Trad=(()=>{
  const mira=()=>{if(pg0!==App.page){pg0=App.page;por=[];tex=[];ult=null}};
  function trazo(o){if(!on())return;mira();por.push(o);prog(1000)}
  function texto(o,antes){if(!on()||o.tr||o.res)return;mira();const v=antes&&App.strokes.find(q=>q.tr&&Math.abs(q.x-antes.x)<6&&q.y>antes.y&&q.y-antes.box[3]<60);tex.push([o,v]);prog(250)}
- const cambio=M=>{for(const[a,b]of M)cam.set(a,b);por=por.map(o=>M.get(o)||o);if(ult)ult.l=ult.l.map(o=>M.get(o)||o)};
+ const cambio=M=>{for(const[a,b]of M)cam.set(a,b);const F=l=>l.map(o=>M.has(o)?M.get(o):o).filter(Boolean);por=F(por);if(ult)ult.l=F(ult.l)};
  // ---- en el documento: debajo de cada párrafo ----
  const pd=new Set;const bloque=()=>{let n=getSelection().anchorNode;const E=$('doc');if(!n||!E.contains(n)||n===E)return null;n=n.nodeType===3?n.parentElement:n;return n.closest('table,figure')?null:n.closest('li')||(()=>{while(n.parentNode!==E)n=n.parentNode;return n})()};
  const sig=e=>e.nextElementSibling?.dataset.tr?e.nextElementSibling:null;
