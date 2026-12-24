@@ -1,6 +1,6 @@
 {
 const $=i=>document.getElementById(i),qa=(s,e=document)=>[...e.querySelectorAll(s)],nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),clamp=(a,b,c)=>Math.max(a,Math.min(b,c));
-const st={tool:'boli',sal2:0,sizes:{borrador:24,cinta:34,texto:34,formas:4,atexto:3.5,vin:26,tono:3},a2:{f:'Patrick Hand',auto:false,aj:true,ms:400,te:''},te:{on:'',k:'t1',pl:'rosa',...TITULOS.rosa.e},largo:true,tach:true,tachn:0,txr:false,tn:{c:true,g:false},stw:{fo:'recta',c2:'',m:'mitad'},vin:'punto',reg:'regla',rc:'',mej:false,corrige:false,busl:false,mayor:0,son:true,tall:'n',fi:{on:false,c:'#ffd6e0',a:1},tab:{f:3,c:3,col:'#f7a8c0',h:true,al:46},tra:{on:false,a:'Inglés',s:24,c:'#8a5fd1'},lee:'ver',cols:{vin:'#d9487a',cinta:'#f7a8c0',texto:'#14161c',formas:'#d9487a',atexto:'#17339b',tono:'#1f8fe0'},ops:{},rec:['#14161c','#17339b','#d9487a','#ffd800','#2e9e3f'],mis:[],tam:'ch',vz:'auto',vp:1.35,vr:.95,vok:false,rk:60,szn:null,recta:false,stc:'#ffd6e0',stk:[],dic:[],pat:'rayas',forma:'zig',como:'cinta',th:0,tk:1,bh:0,bk:1,desp:'ver',dos:'1',tres:true,cuatro:true,vpre:{f:'punto',c:'#d9487a'},pista:0,fig:'linea',dock:'arriba',fx:20,fy:20,sens:50,stab:25,pred:true,whole:false,finger:false,auto:true,est:{},favs:[],nombre:'',mate:true,habla:true,saluda:true,prev:'boli',mano:'',val:1,font:'Nunito',tpl:'rayas',pc:'#ffffff',nota:'',hoja:0,copia:0,traje:{cab:'',cue:'',acc:'',ccab:'#d9487a',ccue:'#4aa8d8',cacc:'#3a3a3e',per:'baozi',bn:'Baozi'},fin:{k:'',v:25,y:50}};
+const st={tool:'boli',sal2:0,sizes:{borrador:24,cinta:34,texto:34,formas:4,atexto:3.5,vin:26,tono:3},a2:{f:'Patrick Hand',auto:false,aj:true,ms:400,te:''},te:{on:'',k:'t1',pl:'rosa',...TITULOS.rosa.e},largo:true,tach:true,tachn:0,txr:false,tn:{c:true,g:false},stw:{fo:'recta',c2:'',m:'mitad'},vin:'punto',reg:'regla',rc:'',mej:false,corrige:false,busl:false,mayor:0,son:true,tall:'n',fi:{on:false,c:'#ffd6e0',a:1},tab:{f:3,c:3,col:'#f7a8c0',h:true,al:46},tra:{on:false,a:'Inglés',s:24,c:'#8a5fd1'},lee:'ver',cols:{vin:'#d9487a',cinta:'#f7a8c0',texto:'#14161c',formas:'#d9487a',atexto:'#17339b',tono:'#1f8fe0'},ops:{},rec:['#14161c','#17339b','#d9487a','#ffd800','#2e9e3f'],mis:[],tam:'ch',vz:'auto',vp:1.35,vr:.95,vok:false,rk:60,szn:null,recta:false,stc:'#ffd6e0',stk:[],dic:[],pat:'rayas',forma:'zig',como:'cinta',th:0,tk:1,bh:0,bk:1,desp:'ver',dos:'1',cuatro:true,vpre:{f:'punto',c:'#d9487a'},pista:0,fig:'linea',dock:'arriba',fx:20,fy:20,sens:50,stab:25,pred:true,whole:false,finger:false,auto:true,est:{},favs:[],nombre:'',mate:true,habla:true,saluda:true,prev:'boli',mano:'',val:1,font:'Nunito',tpl:'rayas',pc:'#ffffff',nota:'',hoja:0,copia:0,traje:{cab:'',cue:'',acc:'',ccab:'#d9487a',ccue:'#4aa8d8',cacc:'#3a3a3e',per:'baozi',bn:'Baozi'},fin:{k:'',v:25,y:50}};
 const AJ='apuntes-ajustes';
 try{const v=JSON.parse(localStorage.getItem(AJ)||localStorage.getItem('prueba-lapices-1'));const s=v?.st||v;if(s)for(const k in st)if(s[k]!=null&&typeof s[k]===typeof st[k])st[k]=Array.isArray(st[k])||typeof st[k]!=='object'?s[k]:{...st[k],...s[k]};if(st.a2.ms===900)st.a2.ms=400}catch{}
 // el saludo cargaba la voz completa apenas se abría la aplicación: queda escrito, y quien quiera lo prende otra vez en Ajustes
@@ -128,7 +128,7 @@ function nav(){const i=ix();$('num').textContent=(i+1)+' / '+note.pages.length;$
 $('ant').onclick=()=>{if(!cur)irA(ix()-1)};$('sig').onclick=()=>{if(!cur)irA(ix()+1)};$('mashoja').onclick=()=>{panel();crea()};
 // solo la hoja: se esconden las herramientas; el mismo botón las devuelve
 let pleno=false;function solo(on){const b=document.body,v=sf.v;if(on===('solo'in b.dataset))return;panel();if(on)b.dataset.solo='';else delete b.dataset.solo;const a=$('ajusta');a.setAttribute('aria-label',on?'Volver a mostrar las herramientas':'Solo la hoja: esconder las herramientas');a.querySelector('path').setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
- if(on){Hojas.cierra();if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().then(()=>pleno=true).catch(()=>{});say(st.tres?'Solo la hoja. Tres toques con el lápiz abren el círculo de lápices.':'Solo la hoja. Toca el botón de abajo para volver.',4500)}else if(pleno&&document.fullscreenElement){pleno=false;document.exitFullscreen().catch(()=>{})}
+ if(on){Hojas.cierra();if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().then(()=>pleno=true).catch(()=>{});say(st.largo?'Solo la hoja. Deja el lápiz quieto en la hoja y sale el círculo de lápices.':'Solo la hoja. Toca el botón de abajo para volver.',4500)}else if(pleno&&document.fullscreenElement){pleno=false;document.exitFullscreen().catch(()=>{})}
  requestAnimationFrame(()=>{if(!page)return;if(note.tipo!=='doc'){const y=v.y/v.s;encaja();v.y=y*v.s;tope();sf.ask()}ui(1)})}
 $('ajusta').onclick=()=>solo(!('solo'in document.body.dataset));
 const activas=()=>notes.filter(n=>!n.del&&!n.carpeta).sort((a,b)=>b.m-a.m);
@@ -222,31 +222,29 @@ function endereza(){clearTimeout(recT);if(!porRec.length)return;if(cur||gest||pe
  const S=new Set(strokes),l=porRec.filter(o=>S.has(o));porRec=[];ponRecta(l)}
 function ponRecta(l){if(!page)return false;l=l.filter(o=>!o.g);const M=Recta.arregla(l,page.tpl,page,st.rk/100);if(!M.size)return false;Trad.cambio(M);push(strokes.map(o=>M.get(o)||o));ask();return M}
 function lanzaMagia(){if(cur||!magia.length)return;const l=magia.filter(o=>!o.ya);if(!l.length)return;l.forEach(o=>o.ya=1);const b=union(l);Baozi.explica(b,l);setTimeout(()=>{magia=magia.filter(o=>!l.includes(o));ask()},1500)}
-// Tres toques rápidos con el lápiz: el círculo de lápices.
-// Cuatro: la viñeta predeterminada, donde se tocó. El círculo espera un instante por si viene el cuarto toque.
+// Tres toques rápidos con el lápiz en el mismo punto: la viñeta predeterminada, donde se tocó.
 let cirT=0;
 // una letra redonda y chiquita empieza y termina en el mismo punto, pero no es un toque
 const largoT=c=>(c.lj||0)>5;
-function dobleToque(e,c){const pen=e.pointerType==='pen',dd=c.touch&&st.mano==='dedo';if(!(pen||dd)||!(st.tres||st.cuatro)||c.regla||c.mueve||!(c.b||c.er||c.lazo||c.arr||c.ton)||c.at||c.mg)return false;const corto=e.timeStamp-c.t0<240&&Math.hypot(e.clientX-c.x0,e.clientY-c.y0)<8&&!largoT(c),p=toque;
+function dobleToque(e,c){const pen=e.pointerType==='pen',dd=c.touch&&st.mano==='dedo';if(!(pen||dd)||!st.cuatro||c.regla||c.mueve||!(c.b||c.er||c.lazo||c.arr||c.ton)||c.at||c.mg)return false;const corto=e.timeStamp-c.t0<240&&Math.hypot(e.clientX-c.x0,e.clientY-c.y0)<8&&!largoT(c),p=toque;
  if(!corto){toque=null;return false}
- if(!p||p.pg!==page||e.timeStamp-p.t>450||Math.hypot(e.clientX-p.x,e.clientY-p.y)>(p.c===3?16:12)){toque={c:1,t:e.timeStamp,x:e.clientX,y:e.clientY,q:c.sf.pos(e),l:c.er||c.ton?c.before:strokes,n:undo.length,tool:st.tool,prev:st.prev,pg:page};return false}
+ if(!p||p.pg!==page||e.timeStamp-p.t>450||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12){toque={c:1,t:e.timeStamp,x:e.clientX,y:e.clientY,q:c.sf.pos(e),l:c.er||c.ton?c.before:strokes,n:undo.length,tool:st.tool,prev:st.prev,pg:page};return false}
  p.c++;p.t=e.timeStamp;const X=e.clientX,Y=e.clientY,limpia=()=>{cancela();strokes=p.l;undo.length=Math.min(undo.length,p.n);hist();save();ask()},vuelve=()=>{st.prev=p.prev;if(st.tool!==p.tool){st.tool=p.tool;ajustes();ui()}};
- if(p.c===2)return false;
- if(p.c===3){if(!st.cuatro){toque=null;limpia();vuelve();circulo(X,Y);return true}if(!st.tres)return false;limpia();vuelve();clearTimeout(cirT);cirT=setTimeout(()=>{if(toque!==p||page!==p.pg||cur)return;circulo(X,Y);p.ab=1},300);return true}
- clearTimeout(cirT);toque=null;limpia();vuelve();if(!lock)vinAtajo(p.q);return true}
-// si el cuarto toque cae sobre el círculo recién abierto, también cuenta
-$('circ').addEventListener('pointerdown',e=>{const p=toque;toque=null;if(!p?.ab||p.pg!==page||e.timeStamp-p.t>520||Math.hypot(e.clientX-p.x,e.clientY-p.y)>16)return;e.preventDefault();e.stopPropagation();panel();const no=x=>{x.stopPropagation();x.preventDefault()};addEventListener('click',no,{capture:true,once:true});setTimeout(()=>removeEventListener('click',no,true),350);if(!lock)vinAtajo(p.q)},true);
-// después del atajo las viñetas siguen prendidas: un toque, una viñeta, hasta otros cuatro toques o los dos en su ícono
+ if(p.c===2){p.x2=X;return false}
+ // puntos suspensivos: van uno al lado del otro, no son un atajo
+ const p2=p.x2-p.x,p3=X-p.x2;if(p2>2&&p3>2&&p2+p3>7){toque=null;return false}
+ toque=null;limpia();vuelve();if(!lock)vinAtajo(p.q);return true}
+// después del atajo las viñetas siguen prendidas: un toque, una viñeta, hasta otros tres toques o los dos en su ícono
 let tVin=null,vinT=-1e9;
 function vinFuera(e,c){const n=e.timeStamp;if(!st.cuatro||n-c.t0>260||Math.hypot(e.clientX-c.x0,e.clientY-c.y0)>=9||performance.now()-vinT<700){tVin=null;return false}const p=tVin;
  if(!p||p.pg!==page||n-p.t>450||Math.hypot(e.clientX-p.x,e.clientY-p.y)>16){tVin={c:1,t:n,x:e.clientX,y:e.clientY,l:strokes,n:undo.length,pg:page};return false}
- p.t=n;if(++p.c<4)return false;tVin=null;strokes=p.l;undo.length=Math.min(undo.length,p.n);hist();save();ask();panel();usa(TOOLS[st.prev]?st.prev:'boli');say(`Viñetas apagadas. Vuelves a ${nombre(st.tool)}.`);return true}
-function vinAtajo(q){vinT=performance.now();Vin.atajo(q);const v=Vin.pre();st.vin=v.f;st.cols.vin=v.c;if(st.tool!=='vin')usa('vin');else{ajustes();ui(1)}say('Viñetas prendidas: cada toque pone otra. Para apagarlas, otros cuatro toques.',5000)}
-// el lápiz quieto en la hoja segundo y medio: sale el borrador. Otra vez: vuelve lo que se tenía
-let antB='';const QUIETO=1500;
+ p.t=n;if(++p.c<3)return false;tVin=null;strokes=p.l;undo.length=Math.min(undo.length,p.n);hist();save();ask();panel();usa(TOOLS[st.prev]?st.prev:'boli');say(`Viñetas apagadas. Vuelves a ${nombre(st.tool)}.`);return true}
+function vinAtajo(q){vinT=performance.now();Vin.atajo(q);const v=Vin.pre();st.vin=v.f;st.cols.vin=v.c;if(st.tool!=='vin')usa('vin');else{ajustes();ui(1)}say('Viñetas prendidas: cada toque pone otra. Para apagarlas, otros tres toques.',5000)}
+// el lápiz quieto en la hoja segundo y medio: sale el círculo de lápices
+const QUIETO=1500;
 function sinQuieto(c){if(!c.qt)return;clearTimeout(c.qt);clearTimeout(c.qa);c.qt=0;$('anillo').hidden=true}
 function quieto(c){c.qa=setTimeout(()=>{if(cur!==c||c.regla)return;const a=$('anillo'),r=$('vista').getBoundingClientRect();a.style.left=c.x0-r.left+'px';a.style.top=c.y0-r.top+'px';a.hidden=false},500);
- c.qt=setTimeout(()=>{if(cur!==c)return;sinQuieto(c);if(c.regla||c.mueve||c.bor||c.mg||lock)return;cancela();toque=null;navigator.vibrate?.(30);if(st.tool==='borrador')usa(TOOLS[antB]||EXTRA[antB]&&antB!=='magia'&&antB!=='borrador'?antB:TOOLS[st.prev]?st.prev:'boli');else{antB=st.tool;usa('borrador');say('Borrador. Deja el lápiz quieto otro segundo y medio y vuelve el que tenías.',4000)}},QUIETO)}
+ c.qt=setTimeout(()=>{if(cur!==c)return;sinQuieto(c);if(c.regla||c.mueve||c.bor||c.mg||lock)return;cancela();toque=null;navigator.vibrate?.(30);circulo(c.x0,c.y0)},QUIETO)}
 function cancela(){const c=cur;if(!c)return;sinQuieto(c);cur=null;if((c.er||c.ton)&&c.before)strokes=c.before;if(c.b)c.sf.L.restore();if(c.regla)Object.assign(regla,c.r0);if(c.mueve&&sel)sel.dx=sel.dy=0;c.sf.wipe(c.sf.L);c.sf.wipeT();ask()}
 
 // ---------- borrador ----------
@@ -631,7 +629,7 @@ for(const id of['rueda','crueda']){const c=$(id),pon=e=>{const r=c.getBoundingCl
 {$('val').oninput=e=>{girando=true;st.val=e.target.value/100;color(hsv(hs[0],hs[1],st.val));girando=false}}
 $('fav').onclick=()=>{const c=st.cols[st.tool];if(!c)return;const ya=st.mis.includes(c);st.mis=ya?st.mis.filter(x=>x!==c):[c,...st.mis].slice(0,24);ajustes();ui();say(ya?'Tono quitado de favoritos':'Tono guardado en favoritos')};
 $('size').oninput=e=>{st.sizes[st.tool]=+e.target.value;ajustes();ui(1)};$('op').oninput=e=>{st.ops[st.tool]=e.target.value/100;ajustes();ui(1)};
-for(const k of['sens','stab'])$(k).oninput=e=>{st[k]=+e.target.value;ajustes();ui(1)};for(const k of['pred','auto','largo','tach','tres','cuatro','mate','corrige','busl','saluda'])$(k).onchange=e=>{st[k]=e.target.checked;ajustes()};
+for(const k of['sens','stab'])$(k).oninput=e=>{st[k]=+e.target.value;ajustes();ui(1)};for(const k of['pred','auto','largo','tach','cuatro','mate','corrige','busl','saluda'])$(k).onchange=e=>{st[k]=e.target.checked;ajustes()};
 function botones(){for(const k in EXTRA)$(k)?.setAttribute('aria-pressed',st.tool===k);$('regla').setAttribute('aria-pressed',regla.on);$('zoom').setAttribute('aria-pressed',zf.on);$('recta').setAttribute('aria-pressed',st.recta);$('mej').setAttribute('aria-pressed',st.mej);for(const b of qa('#tra,[data-z=tra]'))b.setAttribute('aria-pressed',Trad.on());$('pegar').disabled=!corte?.length;$('tit').setAttribute('aria-pressed',st.tool==='texto'&&!!st.te.on||st.tool==='atexto'&&!!st.a2.te)}
 // lo que no se puede usar junto: la regla solo sirve con los lápices y el borrador. Al escoger otra herramienta se apaga sola, y al prenderla vuelve el lápiz
 const SOLA=()=>note?.tipo!=='doc'&&(TOOLS[st.tool]||['magia','borrador'].includes(st.tool));
@@ -641,7 +639,7 @@ function ui(solo){cuida();mirLin();
  const hayF=st.favs.findIndex(esFav);for(const b of $('tray').children){if(b.dataset.f)b.setAttribute('aria-pressed',+b.dataset.f===hayF);else if(b.dataset.k){b.setAttribute('aria-pressed',b.dataset.k===st.tool&&hayF<0);b.style.setProperty('--c',st.cols[b.dataset.k])}}botones();
  $('estilo').setAttribute('aria-pressed',!!st.est[st.tool]);$('lapfav').hidden=$('estf').hidden=!TOOLS[st.tool];if(st.tool==='formas')$('estf').hidden=false;$('estn').textContent=(LINEAS[st.est[st.tool]||'']||LINEAS[''])[0];$('estb').textContent='Cambiar';qa('.fuera').forEach(b=>b.hidden=!EXTRA[st.tool]);$('lapfav').textContent=hayF<0?'★ Guardar lápiz en favoritos':'Quitar lápiz de favoritos';$('fav').textContent=st.mis.includes(st.cols[st.tool])?'Quitar tono de favoritos':'♥ Guardar tono en favoritos';if(!$('pColor').hidden)rueda();if(!$('circ').hidden)pintaCirc(solo);
  const k=st.tool,c=st.cols[k];$('cn').textContent=nombre(k);$('size').value=st.sizes[k]??3;$('sizeo').textContent=((st.sizes[k]??0)/MM).toFixed(1).replace('.',',')+' mm';$('op').value=(st.ops[k]??1)*100;$('opo').textContent=Math.round((st.ops[k]??1)*100)+' %';$('opf').hidden=!(TOOLS[k]||k==='formas');$('ff').hidden=k!=='formas';if(k==='formas')verRell();
- for(const x of['sens','stab']){$(x).value=st[x];$(x+'o').textContent=st[x]+' %'}$('manot').textContent=MANOT[st.mano];for(const x of['pred','auto','largo','tach','tres','cuatro','mate','corrige','busl','saluda'])$(x).checked=st[x];
+ for(const x of['sens','stab']){$(x).value=st[x];$(x+'o').textContent=st[x]+' %'}$('manot').textContent=MANOT[st.mano];for(const x of['pred','auto','largo','tach','cuatro','mate','corrige','busl','saluda'])$(x).checked=st[x];
  if(!solo){$('quick').innerHTML=swatches(st.rec);paletas()}
  for(const b of qa('#quick [data-c],#pals [data-c]'))b.setAttribute('aria-pressed',b.dataset.c===c);
  for(const[i,v]of[['manos',st.mano],['docks',st.dock],['figs',st.fig],['desps',st.desp],['doses',st.dos],['tams',st.tam],['talls',st.tall]])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===v)}
@@ -675,7 +673,7 @@ function ordena(modo){if(!sel||lock)return;const S=sel.set,T=strokes.filter(o=>o
  else{const p=D.slice(0,D.indexOf(G[0])).filter(o=>!S.has(o)).length;let i=p-1;while(i>=0&&!pisa(R[i]))i--;if(i<0)return say('Ya está debajo de todo lo que toca');at=i;if(letra(R[i]))while(letra(R[at-1]))at--;z=capaDe(R[at])}
  const M=new Map(G.map(o=>{const{z:_,...n}=o;return[o,capaNat(o)===z?n:{...n,z}]})),u=sel.uno,ci=[...S].filter(o=>o.k==='cinta');push([...R.slice(0,at),...G.map(o=>M.get(o)),...R.slice(at),...T]);marca([...M.values(),...ci]);if(u)sel.uno=M.get(u)||u;ask();say({frente:'Quedó encima de todo',fondo:'Quedó debajo de todo',mas:'Subió un puesto',menos:'Bajó un puesto'}[modo],1600)}
 
-// ---------- círculo flotante: tres toques con el lápiz ----------
+// ---------- círculo flotante: el lápiz quieto en la hoja ----------
 const C={tab:'lap',rot:{lap:0,col:0,fav:0},items:[],paso:22},RAD=156;
 function circulo(x,y){panel('circ');$('msg').classList.remove('on');const e=$('circ'),r=$('vista').getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight;e.style.left=clamp(4,Math.max(4,r.width-w-4),x-r.left-w/2)+'px';e.style.top=clamp(4,Math.max(4,r.height-h-4),y-r.top-h/2)+'px';C.tab='lap';const k=Object.keys(TOOLS).indexOf(st.tool);C.rot.lap=Math.max(0,k)*22;pintaCirc()}
 function pintaCirc(solo){const t=C.tab;if(!TOOLS[st.tool]&&t==='col'){C.tab='lap';return pintaCirc()}
@@ -721,7 +719,7 @@ $('bmodo').onclick=e=>{const b=e.target.closest('button');if(b){st.whole=b.datas
 $('btodo').onclick=()=>{if(lock||!strokes.length)return;sel=null;push([]);ask();panel();say('Hoja borrada. Con deshacer vuelve todo.',4000)};
 const PANS=[...qa('.pop').map(p=>p.id),'circ'];
 // Confirmar deja el cambio; la ✕ vuelve a como estaba al abrir el panel
-let antes=null;const LAP=['sizes','cols','ops','est','pat','forma','como','fig','whole','val','recta','rk','vin','fi','a2','tn'],AJU=['nombre','tam','fin','th','tk','desp','dos','mano','dock','fx','fy','sens','stab','pred','auto','largo','tach','tres','cuatro','mate','corrige','busl','saluda','habla','vz','vp','vr'];
+let antes=null;const LAP=['sizes','cols','ops','est','pat','forma','como','fig','whole','val','recta','rk','vin','fi','a2','tn'],AJU=['nombre','tam','fin','th','tk','desp','dos','mano','dock','fx','fy','sens','stab','pred','auto','largo','tach','cuatro','mate','corrige','busl','saluda','habla','vz','vp','vr'];
 const toma=L=>()=>JSON.stringify(Object.fromEntries(L.map(k=>[k,st[k]]))),deja=f=>s=>{Object.assign(st,JSON.parse(s));ajustes();ui();f?.()},lapC={snap:toma(LAP),vuelve:deja()};
 const CONF={pTit:{snap:toma(['te']),vuelve:deja()},pReg:{snap:toma(['reg','rc']),vuelve:deja(()=>regla.on&&pintaRegla())},pTexto:{snap:()=>'',vuelve(){}},pTra:{snap:toma(['tra']),vuelve:s=>{const on=JSON.parse(s).tra.on;Object.assign(st,JSON.parse(s));Trad.pon(on)}},pNotas:{snap:()=>JSON.stringify(note?.th||null),vuelve:s=>{tonoNota(JSON.parse(s));verTonos();guardaNota()}},pColor:lapC,pCinta:lapC,pTono:lapC,pA2:lapC,pEst:lapC,pBor:lapC,pRec:{snap:toma(['recta','rk']),vuelve:deja()},pTpl:{snap:()=>page?JSON.stringify([note.pages.map(p=>[p.id,p.tpl,p.pc]),note.ptl||null,note.sz||null,st.szn,st.tpl,st.pc,st.tall]):'',vuelve:async s=>{if(!page||!s)return;const[P,l,z,n,t,c,ta]=JSON.parse(s),N=note;Object.assign(st,{szn:n,tpl:t,pc:c,tall:ta});if(l)N.ptl=l;else delete N.ptl;ponSz(z);for(const[id,t,c]of P){const p=N.pages.find(p=>p.id===id);if(!p||p.tpl===t&&p.pc===c)continue;p.tpl=t;p.pc=c;const i=await fondo(t);if(note!==N)return;if(p===page)img=i;else{const e=V.get(id);if(e){e.img=i;e.z=0}}}ajustes();ui(1);if(!N.tmp)save();ask()}},pCfg:{snap:toma(AJU),vuelve:deja(()=>{tema();verTonos();rehoja();refAj()})}};
 const refAj=()=>{$('nombre').value=st.nombre;$('hablac').checked=st.habla;Baozi.ajuste();if(!note)Inicio.pinta()};
