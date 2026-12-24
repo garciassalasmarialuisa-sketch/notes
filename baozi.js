@@ -181,19 +181,22 @@ const Baozi=(()=>{
  const fmt=v=>v===null?null:!Number.isFinite(v)?'no se puede':(Math.abs(v)>=1e15||(v&&Math.abs(v)<1e-6))?v.toExponential(4).replace('.',',').replace('e+','×10^').replace('e','×10^'):(+v.toPrecision(12)).toLocaleString('es-CO',{maximumFractionDigits:6});
  let ant=null,eqT=0,haciendo=false,aviso=false;
  const plana=o=>{const w=o.box[2]-o.box[0],h=o.box[3]-o.box[1];return w>7&&w<100&&h<w*.42};
- function mira(o){const p=ant,t=performance.now();ant={o,t};if(eqT){clearTimeout(eqT.t);eqT.t=setTimeout(resuelve,450)}
+ function mira(o){const p=ant,t=performance.now();ant={o,t};if(eqT){clearTimeout(eqT.t);eqT.t=setTimeout(resuelve,220)}
   if(!p||t-p.t>2500||!plana(o)||!plana(p.o)||!App.strokes.includes(p.o))return;
   const a=p.o.box,b=o.box,wa=a[2]-a[0],wb=b[2]-b[0],sol=Math.min(a[2],b[2])-Math.max(a[0],b[0]),dy=Math.abs((a[1]+a[3]-b[1]-b[3])/2),w=Math.max(wa,wb);
   if(sol<Math.min(wa,wb)*.55||Math.min(wa,wb)<w*.45||dy<w*.12||dy>w*1.3)return;
-  if(eqT)clearTimeout(eqT.t);eqT={par:[p.o,o],t:setTimeout(resuelve,400)}}
- async function resuelve(){const e=eqT;if(!e)return;if(haciendo||App.ocupado){e.t=setTimeout(resuelve,250);return}eqT=0;const S=App.strokes,pg=App.page;if(!pg||!e.par.every(o=>S.includes(o)))return;
+  if(eqT)clearTimeout(eqT.t);eqT={par:[p.o,o],t:setTimeout(resuelve,160)}}
+ async function resuelve(){const e=eqT;if(!e)return;if(haciendo){e.t=setTimeout(resuelve,120);return}const S=App.strokes,pg=App.page;if(!pg||!e.par.every(o=>S.includes(o)))return eqT=0;
   const q=App.union(e.par),cy=(q[1]+q[3])/2,w=q[2]-q[0];let g=[...q];const l=new Set(e.par),cand=S.filter(o=>!l.has(o)&&(o.k==='texto'?o.res:TOOLS[o.k]&&!TOOLS[o.k].mul)&&o.box[2]-o.box[0]<600);
   for(let otra=true;otra;){otra=false;for(const o of cand){if(l.has(o))continue;const b=o.box,al=Math.max(g[3]-g[1],w*1.2);if(b[0]<q[0]&&b[2]>g[0]-al*1.5-12&&b[0]<g[2]&&b[3]>Math.min(g[1],cy-w*.7)&&b[1]<Math.max(g[3],cy+w*.7)){l.add(o);g=[Math.min(g[0],b[0]),Math.min(g[1],b[1]),Math.max(g[2],b[2]),Math.max(g[3],b[3])];otra=true}}}
-  if(l.size<4)return;haciendo=true;cara('piensa',true);
+  // primero, aquí mismo: contesta de una. Si no está seguro de algún número, pregunta
+  let ya=null;try{const x=Cifras.lee([...l].filter(o=>!e.par.includes(o)));if(x&&/\d[+\-*/]|\)/.test(x))ya=fmt(calc(x))}catch(x){console.warn('cifras',x)}
+  if(ya===null&&App.ocupado){e.t=setTimeout(resuelve,250);return}eqT=0;if(ya===null&&l.size<4)return;
+  const pone=t=>{const al=[...l].filter(o=>!e.par.includes(o)).map(o=>o.box[3]-o.box[1]).sort((a,b)=>b-a),z=Math.max(20,Math.min(110,(al[Math.floor(al.length*.25)]||w)*1.15)),o={k:'texto',res:1,t,f:'Patrick Hand',c:'#f48fb1',s:z,x:q[2]+z*.3,y:cy-z*.65,w:1e5};App.mk(o);if(o.box[2]>W-8){o.x=Math.max(10,W-14-(o.box[2]-o.box[0]));o.y=g[3]+4;App.mk(o)}App.agrega(o)};
+  if(ya!==null)return pone(ya);haciendo=true;cara('piensa',true);
   try{const s=await ia();if(!s||!(await s.limits()).images){if(!aviso)App.say('No me puedo conectar para resolver la operación');aviso=true;return}
    const r=await s.json('La imagen muestra una operación matemática escrita a mano que termina en "=". Responde solo un objeto JSON {"expr": string|null, "r": string|null}. "expr": la operación sin el "=", transcrita con dígitos, punto como decimal, sin separador de miles, y solo + - * / ^ ( ) sqrt() %. En Colombia el punto separa miles y la coma separa decimales. Una fracción a/b va entre paréntesis. Pon expr en null si usa otra cosa (incógnitas, trigonometría, logaritmos, fracciones algebraicas). "r": el resultado final, corto, con coma decimal, o null si no es una operación o no se lee. No resuelvas ecuaciones con varias líneas. Ejemplo: {"expr":"12.5*4","r":"50"}',{images:[await App.tinta([...l],700)],cache:false,...LIGERO.rapido});
-   const v=typeof r?.expr==='string'?fmt(calc(r.expr,true)):null,t=v??(typeof r?.r==='string'?r.r.slice(0,40):null);if(App.page!==pg||!e.par.every(o=>App.strokes.includes(o)))return;if(!t)return App.say('No alcancé a leer esa operación');
-   const al=[...l].filter(o=>!e.par.includes(o)).map(o=>o.box[3]-o.box[1]).sort((a,b)=>b-a),z=Math.max(20,Math.min(110,(al[Math.floor(al.length*.25)]||w)*1.15)),o={k:'texto',res:1,t,f:'Patrick Hand',c:'#f48fb1',s:z,x:q[2]+z*.3,y:cy-z*.65,w:1e5};App.mk(o);if(o.box[2]>W-8){o.x=Math.max(10,W-14-(o.box[2]-o.box[0]));o.y=g[3]+4;App.mk(o)}App.agrega(o)}
+   const v=typeof r?.expr==='string'?fmt(calc(r.expr,true)):null,t=v??(typeof r?.r==='string'?r.r.slice(0,40):null);if(App.page!==pg||!e.par.every(o=>App.strokes.includes(o)))return;if(!t)return App.say('No alcancé a leer esa operación');pone(t)}
   catch(x){App.say(ERR[x?.code]||'No pude resolver esa operación. Intenta otra vez.',4500)}finally{haciendo=false;cara('piensa',false)}}
  return{cuenta,burbuja,baja,abre,trabaja,silencia(){if(hablando||activo)mudate()},di,ajuste,verVoces,menu:m=>M[m](),delLibro:L=>{const m=modoA||'explica';if(!modoA)modo('explica');const r=sobreEsto('',L);if(m!=='agenda')modo('');return r},motivo:conDet,get calculando(){return!!eqT||haciendo},transcribe,arma,habla,calla,modo,mira,calc,fmt,
   nota(id){if(id!==notaId){ctl?.abort();notaId=id;turnos=[];resal=null;$('msgs').replaceChildren()}ant=null;if(eqT)clearTimeout(eqT.t);eqT=0},

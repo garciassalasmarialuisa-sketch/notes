@@ -176,7 +176,7 @@ function cinta(g,o){
  g.restore()}
 // renglones (o palabras) escritos en la hoja, para taparlos todos de una vez
 // pedidos cortos: en la aplicación instalada van al modelo más rápido
-const LIGERO={charla:window.APARTE?{rapido:'charla',carrera:1300}:{effort:'low'},rapido:window.APARTE?{rapido:true}:{effort:'low'},letra:window.APARTE?{rapido:true,limite:4000}:{effort:'low'},medio:window.APARTE?{limite:10000}:{},lee:window.APARTE?{limite:12000,nitida:true}:{}};
+const LIGERO={charla:window.APARTE?{rapido:'charla',carrera:1300}:{effort:'low'},rapido:window.APARTE?{rapido:true,carrera:1000}:{effort:'low'},letra:window.APARTE?{rapido:true,carrera:1000}:{effort:'low'},medio:window.APARTE?{limite:10000,carrera:2500}:{},lee:window.APARTE?{limite:12000,nitida:true}:{},lee2:window.APARTE?{nitida:true,rapido:true,carrera:2500}:{}};
 function pedazos(l,pal){const out=[],H1=[];for(const o of l){
   if(o.k==='tabla'){o.t.forEach((f,r)=>f.forEach((t,c)=>{const[x,y]=Tabla.zona(o,r,c);Tabla.lin(o,r,c).forEach((q,i)=>{medir.font=fuente(o);const mete=(t,X)=>{if(t.trim())out.push(Object.assign([X,y+5+(i+.5)*o.s*1.3,medir.measureText(t.trimEnd()).width,o.s*1.15],{os:[o]}))};if(!pal)mete(q,x+8);else for(const m of q.matchAll(/\S+/g))mete(m[0],x+8+medir.measureText(q.slice(0,m.index)).width)})}));continue}
   if(o.k==='texto')renglones(o).forEach((r,i)=>{const y=o.y+(i+.5)*altoR(o);medir.font=fuente(o);const mete=(t,x)=>{if(t.trim())out.push(Object.assign([x,y,medir.measureText(t.trimEnd()).width,o.s*1.22],{os:[o]}))};if(!pal)mete(r,o.x);else for(const m of r.matchAll(/\S+/g))mete(m[0],o.x+medir.measureText(r.slice(0,m.index)).width)});

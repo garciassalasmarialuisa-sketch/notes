@@ -9,3 +9,8 @@ Componentes de terceros incluidos en esta aplicación
 Diccionario de español (es_CO), de LibreOffice/Apache OpenOffice, por Santiago Bosio y colaboradores. Licencia MPL 1.1 / GPL 3 / LGPL 3 (dic/LICENCIA.txt). Se convirtió a un formato compacto; el original está en https://registry.npmjs.org/dictionary-es-co.
 
 qr.js: QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, licencia MIT.
+
+Lector de letra a mano (lector-letra.bin): PP-OCRv5, modelo «latin» de PaddleOCR (PaddlePaddle), licencia Apache 2.0. Se usa sin cambios, comprimido.
+https://www.apache.org/licenses/LICENSE-2.0
+Motor del lector (lector-motor.bin): ONNX Runtime (Microsoft), licencia MIT.
+Reconocedor de números (cifras.js): red propia, entrenada con MNIST (Yann LeCun, Corinna Cortes y Christopher Burges) y trazos dibujados.
